@@ -42,7 +42,7 @@ export async function initializeGoogleDriveAuth(): Promise<void> {
       });
     });
 
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "331428219406-euj6v72jir272619c3s4gab7jj2ibmgr.apps.googleusercontent.com";
     if (!clientId) {
       throw new Error("Google Client ID not found. Please set VITE_GOOGLE_CLIENT_ID environment variable.");
     }
