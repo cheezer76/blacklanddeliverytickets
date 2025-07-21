@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import type { DeliveryTicket } from "@shared/schema";
+import logoPath from "@assets/Angry Dragon Delivery_1753132023280.png";
 
 export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   const pdf = new jsPDF();
@@ -36,12 +37,22 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     }
   };
   
-  // Header
-  pdf.setFontSize(24);
-  pdf.setFont('helvetica', 'bold');
-  pdf.setTextColor('#2D7D32');
-  pdf.text('ANGRY DRAGON DELIVERY', pageWidth / 2, yPosition, { align: 'center' });
-  yPosition += 20;
+  // Add logo at the top
+  try {
+    const logoHeight = 30;
+    const logoWidth = 60; // Adjust based on aspect ratio
+    const logoX = (pageWidth - logoWidth) / 2;
+    
+    pdf.addImage(logoPath, 'PNG', logoX, yPosition, logoWidth, logoHeight);
+    yPosition += logoHeight + 10;
+  } catch (error) {
+    // If logo fails to load, add text header instead
+    pdf.setFontSize(24);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor('#2D7D32');
+    pdf.text('ANGRY DRAGON DELIVERY', pageWidth / 2, yPosition, { align: 'center' });
+    yPosition += 20;
+  }
   
   pdf.setFontSize(16);
   pdf.setTextColor('#FF6F00');
