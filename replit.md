@@ -1,0 +1,110 @@
+# Delivery Ticket Management System
+
+## Overview
+
+This is a modern web application for managing delivery tickets built with React, Express, and PostgreSQL. The application features a mobile-first design using the "Angry Dragon" brand theme and provides functionality for creating, viewing, and managing delivery tickets with digital signatures.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite for fast development and optimized builds
+- **UI Library**: shadcn/ui components with Radix UI primitives
+- **Styling**: Tailwind CSS with custom theme variables
+- **State Management**: TanStack Query (React Query) for server state
+- **Routing**: Wouter for lightweight client-side routing
+- **Forms**: React Hook Form with Zod validation
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js
+- **Language**: TypeScript with ES modules
+- **Database ORM**: Drizzle ORM with PostgreSQL
+- **Database Provider**: Neon Database (serverless PostgreSQL)
+- **Session Storage**: PostgreSQL-backed sessions using connect-pg-simple
+- **Development**: Hot reloading with Vite integration
+
+### Mobile-First Design
+- Responsive design optimized for mobile devices
+- Touch-friendly interface with signature canvas
+- Progressive Web App capabilities
+- Custom "Angry Dragon" brand theme with green/orange color scheme
+
+## Key Components
+
+### Database Schema
+- **Users Table**: Basic user authentication (id, username, password)
+- **Delivery Tickets Table**: Core delivery data including:
+  - Ticket metadata (number, date, status)
+  - Shipping information (from/to locations)
+  - Product details (name, quantity, lot number)
+  - Digital signature data
+  - Google Drive integration fields
+
+### API Endpoints
+- `GET /api/tickets` - Retrieve all delivery tickets
+- `GET /api/tickets/:id` - Get specific ticket by ID
+- `POST /api/tickets` - Create new delivery ticket
+- `PUT /api/tickets/:id` - Update existing ticket
+- `DELETE /api/tickets/:id` - Delete ticket
+
+### Core Features
+- **Digital Signature Canvas**: HTML5 canvas-based signature capture
+- **PDF Generation**: Client-side ticket PDF creation
+- **Google Drive Integration**: Automatic ticket upload (configured but not fully implemented)
+- **Form Validation**: Zod schemas for type-safe data validation
+- **Real-time Updates**: Optimistic updates with React Query
+
+## Data Flow
+
+1. **Ticket Creation**: User fills form → Client validation → API request → Database storage → UI update
+2. **Signature Capture**: Canvas drawing → Base64 encoding → Form integration → Database storage
+3. **Ticket Preview**: Form data → Preview modal → PDF generation → Google Drive upload
+4. **History View**: Database query → React Query cache → Filtered display
+
+## External Dependencies
+
+### Database
+- **Neon Database**: Serverless PostgreSQL hosting
+- **Drizzle Kit**: Database migrations and schema management
+- **Connection**: Uses DATABASE_URL environment variable
+
+### UI Components
+- **Radix UI**: Accessible component primitives
+- **Tailwind CSS**: Utility-first styling
+- **Lucide Icons**: Icon library
+- **Custom Theme**: Dragon green (#2D7D32) and fire orange (#FF6F00)
+
+### Development Tools
+- **Replit Integration**: Development environment with cartographer plugin
+- **ESBuild**: Fast JavaScript bundling for production
+- **TypeScript**: Type safety across frontend and backend
+
+## Deployment Strategy
+
+### Development
+- Runs on Replit with hot reloading
+- Vite dev server for frontend
+- Express server with TypeScript compilation
+- Database migrations via Drizzle Kit
+
+### Production Build
+- Frontend: Vite build to `dist/public`
+- Backend: ESBuild bundle to `dist/index.js`
+- Static file serving through Express
+- Environment variables for database connection
+
+### Database Management
+- Schema defined in `shared/schema.ts`
+- Migrations stored in `./migrations`
+- Push changes with `npm run db:push`
+- Supports both development and production environments
+
+### Key Configuration Files
+- `drizzle.config.ts`: Database configuration
+- `vite.config.ts`: Frontend build configuration
+- `tsconfig.json`: TypeScript compilation settings
+- `tailwind.config.ts`: Styling configuration

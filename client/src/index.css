@@ -1,0 +1,164 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(20, 14.3%, 4.1%);
+  --muted: hsl(60, 4.8%, 95.9%);
+  --muted-foreground: hsl(25, 5.3%, 44.7%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(20, 14.3%, 4.1%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(20, 14.3%, 4.1%);
+  --border: hsl(20, 5.9%, 90%);
+  --input: hsl(20, 5.9%, 90%);
+  --primary: hsl(140, 56%, 35%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(60, 4.8%, 95.9%);
+  --secondary-foreground: hsl(24, 9.8%, 10%);
+  --accent: hsl(60, 4.8%, 95.9%);
+  --accent-foreground: hsl(24, 9.8%, 10%);
+  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --ring: hsl(20, 14.3%, 4.1%);
+  --radius: 0.5rem;
+  
+  /* Angry Dragon Theme Colors */
+  --dragon-green: hsl(122, 56%, 35%);
+  --fire-orange: hsl(33, 100%, 50%);
+  --dark-bg: hsl(0, 0%, 11%);
+  --light-cream: hsl(60, 29%, 96%);
+  --card-dark: hsl(0, 0%, 16%);
+  --input-bg: hsl(0, 0%, 20%);
+}
+
+.dark {
+  --background: hsl(0, 0%, 11%);
+  --foreground: hsl(60, 29%, 96%);
+  --muted: hsl(0, 0%, 16%);
+  --muted-foreground: hsl(240, 5%, 64.9%);
+  --popover: hsl(0, 0%, 16%);
+  --popover-foreground: hsl(60, 29%, 96%);
+  --card: hsl(0, 0%, 16%);
+  --card-foreground: hsl(60, 29%, 96%);
+  --border: hsl(0, 0%, 20%);
+  --input: hsl(0, 0%, 20%);
+  --primary: hsl(122, 56%, 35%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(0, 0%, 16%);
+  --secondary-foreground: hsl(60, 29%, 96%);
+  --accent: hsl(0, 0%, 16%);
+  --accent-foreground: hsl(60, 29%, 96%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --ring: hsl(240, 4.9%, 83.9%);
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased;
+    background-color: var(--dark-bg);
+    color: var(--light-cream);
+  }
+}
+
+@layer components {
+  .btn-dragon-primary {
+    background: linear-gradient(to bottom right, var(--dragon-green), hsl(122, 56%, 30%));
+    color: white;
+    font-weight: 600;
+    box-shadow: 0 4px 12px hsla(122, 56%, 35%, 0.3);
+    transition: all 0.2s;
+  }
+  
+  .btn-dragon-primary:hover {
+    box-shadow: 0 6px 20px hsla(122, 56%, 35%, 0.4);
+    transform: translateY(-2px);
+  }
+  
+  .btn-dragon-secondary {
+    background: linear-gradient(to bottom right, var(--fire-orange), hsl(33, 100%, 45%));
+    color: white;
+    font-weight: 600;
+    box-shadow: 0 4px 12px hsla(33, 100%, 50%, 0.3);
+    transition: all 0.2s;
+  }
+  
+  .btn-dragon-secondary:hover {
+    box-shadow: 0 6px 20px hsla(33, 100%, 50%, 0.4);
+    transform: translateY(-2px);
+  }
+  
+  .signature-canvas {
+    border: 2px dashed var(--dragon-green);
+    border-radius: 8px;
+    cursor: crosshair;
+    touch-action: none;
+    background-color: hsl(0, 0%, 95%);
+  }
+  
+  .floating-label {
+    transition: all 0.2s ease;
+    pointer-events: none;
+  }
+  
+  .input-group:focus-within .floating-label,
+  .input-group input:not(:placeholder-shown) + .floating-label,
+  .input-group textarea:not(:placeholder-shown) + .floating-label {
+    transform: translateY(-24px) scale(0.875);
+    color: var(--fire-orange);
+  }
+  
+  .dragon-input {
+    background-color: var(--input-bg);
+    color: var(--light-cream);
+    border: 1px solid hsl(0, 0%, 40%);
+  }
+  
+  .dragon-input:focus {
+    border-color: var(--fire-orange);
+    outline: none;
+    box-shadow: 0 0 0 2px hsla(33, 100%, 50%, 0.2);
+  }
+  
+  .dragon-card {
+    background-color: var(--card-dark);
+    color: var(--light-cream);
+  }
+}
+
+@layer utilities {
+  .dragon-green {
+    color: var(--dragon-green);
+  }
+  
+  .bg-dragon-green {
+    background-color: var(--dragon-green);
+  }
+  
+  .fire-orange {
+    color: var(--fire-orange);
+  }
+  
+  .bg-fire-orange {
+    background-color: var(--fire-orange);
+  }
+  
+  .bg-dark-bg {
+    background-color: var(--dark-bg);
+  }
+  
+  .bg-card-dark {
+    background-color: var(--card-dark);
+  }
+  
+  .text-light-cream {
+    color: var(--light-cream);
+  }
+}

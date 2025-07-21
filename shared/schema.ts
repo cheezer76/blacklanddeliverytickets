@@ -1,0 +1,54 @@
+import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+});
+
+export const deliveryTickets = pgTable("delivery_tickets", {
+  id: serial("id").primaryKey(),
+  ticketNumber: text("ticket_number").notNull().unique(),
+  deliveryDate: text("delivery_date").notNull(),
+  shippingFrom: text("shipping_from").notNull(),
+  shippingTo: text("shipping_to").notNull(),
+  quantity: integer("quantity").notNull(),
+  productName: text("product_name").notNull(),
+  lotNumber: text("lot_number").notNull(),
+  comments: text("comments"),
+  signatureData: text("signature_data"),
+  status: text("status").notNull().default("pending"),
+  createdAt: text("created_at").notNull(),
+  uploadedToDrive: boolean("uploaded_to_drive").default(false),
+  driveFileId: text("drive_file_id"),
+});
+
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+});
+
+export const insertDeliveryTicketSchema = createInsertSchema(deliveryTickets).omit({
+  id: true,
+  ticketNumber: true,
+  createdAt: true,
+  uploadedToDrive: true,
+  driveFileId: true,
+}).extend({
+  deliveryDate: z.string().min(1, "Delivery date is required"),
+  shippingFrom: z.string().min(1, "Shipping from location is required"),
+  shippingTo: z.string().min(1, "Shipping to location is required"),
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  productName: z.string().min(1, "Product name is required"),
+  lotNumber: z.string().min(1, "Lot number is required"),
+  comments: z.string().optional(),
+  signatureData: z.string().optional(),
+  status: z.string().default("pending"),
+});
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type InsertDeliveryTicket = z.infer<typeof insertDeliveryTicketSchema>;
+export type DeliveryTicket = typeof deliveryTickets.$inferSelect;
