@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Eye, Save, CloudUpload } from "lucide-react";
+import { ClipboardList, Eye, Save, CloudUpload, LogIn } from "lucide-react";
 import { insertDeliveryTicketSchema, type InsertDeliveryTicket } from "@shared/schema";
 import { SignatureCanvas } from "@/components/signature-canvas";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { uploadToGoogleDrive } from "@/lib/google-drive";
+import { uploadToGoogleDrive, initializeGoogleDriveAuth, signInToGoogleDrive, isGoogleDriveSignedIn } from "@/lib/google-drive";
 import { generateTicketPDF } from "@/lib/pdf-generator";
 
 interface DeliveryFormProps {
@@ -21,8 +21,18 @@ interface DeliveryFormProps {
 
 export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   const [signatureData, setSignatureData] = useState<string>("");
+  const [isGoogleSignedIn, setIsGoogleSignedIn] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    // Initialize Google Drive auth on component mount
+    initializeGoogleDriveAuth().then(() => {
+      setIsGoogleSignedIn(isGoogleDriveSignedIn());
+    }).catch((error) => {
+      console.log('Google Drive not configured:', error.message);
+    });
+  }, []);
 
   const form = useForm<InsertDeliveryTicket>({
     resolver: zodResolver(insertDeliveryTicketSchema),
@@ -130,12 +140,38 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     createTicketMutation.mutate(draftData);
   };
 
+  const handleGoogleSignIn = async () => {
+    try {
+      await signInToGoogleDrive();
+      setIsGoogleSignedIn(true);
+      toast({
+        title: "Success",
+        description: "Successfully signed in to Google Drive!",
+      });
+    } catch (error) {
+      toast({
+        title: "Sign In Failed",
+        description: "Failed to sign in to Google Drive. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleUploadToDrive = async () => {
     const formData = form.getValues();
     if (!signatureData) {
       toast({
         title: "Signature Required",
         description: "Please capture customer signature before uploading.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!isGoogleSignedIn) {
+      toast({
+        title: "Google Drive Sign In Required",
+        description: "Please sign in to Google Drive first.",
         variant: "destructive",
       });
       return;
@@ -330,6 +366,26 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       {/* Customer Signature Section */}
       <SignatureCanvas onSignatureChange={setSignatureData} />
 
+      {/* Google Drive Sign In */}
+      {!isGoogleSignedIn && (
+        <div className="mt-6 dragon-card rounded-lg p-4">
+          <div className="text-center">
+            <p className="text-gray-400 text-sm mb-3">
+              Sign in to Google Drive to enable automatic ticket uploads
+            </p>
+            <Button 
+              type="button" 
+              variant="outline"
+              className="w-full border-fire-orange text-fire-orange hover:bg-fire-orange hover:text-white"
+              onClick={handleGoogleSignIn}
+            >
+              <LogIn className="mr-2" size={16} />
+              Sign in to Google Drive
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Action Buttons */}
       <div className="mt-6 space-y-3">
         <Button 
@@ -355,12 +411,12 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
           
           <Button 
             type="button" 
-            className="btn-dragon-secondary px-4 py-3"
+            className={`px-4 py-3 ${isGoogleSignedIn ? 'btn-dragon-secondary' : 'bg-gray-500 hover:bg-gray-600 text-white cursor-not-allowed'}`}
             onClick={handleUploadToDrive}
-            disabled={uploadMutation.isPending}
+            disabled={uploadMutation.isPending || !isGoogleSignedIn}
           >
             <CloudUpload className="mr-2" size={16} />
-            {uploadMutation.isPending ? "Uploading..." : "Upload"}
+            {uploadMutation.isPending ? "Uploading..." : isGoogleSignedIn ? "Upload to Drive" : "Drive Sign In Required"}
           </Button>
         </div>
       </div>

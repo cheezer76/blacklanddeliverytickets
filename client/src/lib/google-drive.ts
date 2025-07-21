@@ -1,49 +1,124 @@
-export async function uploadToGoogleDrive(file: Blob, fileName: string): Promise<string> {
-  // Get API key from environment variables
-  const apiKey = import.meta.env.VITE_GOOGLE_DRIVE_API_KEY || 
-                 import.meta.env.VITE_GOOGLE_API_KEY || 
-                 process.env.GOOGLE_DRIVE_API_KEY || 
-                 process.env.GOOGLE_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("Google Drive API key not found. Please set VITE_GOOGLE_DRIVE_API_KEY environment variable.");
+// Google Drive integration with OAuth2
+declare global {
+  interface Window {
+    gapi: any;
   }
+}
+
+let gapi: any = null;
+let isInitialized = false;
+let isSignedIn = false;
+
+// Load Google API script
+const loadGoogleAPI = (): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    if (window.gapi) {
+      gapi = window.gapi;
+      resolve();
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://apis.google.com/js/api.js';
+    script.onload = () => {
+      gapi = window.gapi;
+      resolve();
+    };
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+};
+
+export async function initializeGoogleDriveAuth(): Promise<void> {
+  if (isInitialized) return;
 
   try {
-    // First, get an access token (this would typically use OAuth2)
-    // For demo purposes, we'll simulate the upload process
-    // In a real implementation, you'd need proper OAuth2 flow
+    await loadGoogleAPI();
     
-    const formData = new FormData();
-    formData.append('file', file, fileName);
+    await new Promise<void>((resolve, reject) => {
+      gapi.load('auth2', {
+        callback: resolve,
+        onerror: reject,
+      });
+    });
+
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      throw new Error("Google Client ID not found. Please set VITE_GOOGLE_CLIENT_ID environment variable.");
+    }
+
+    await gapi.auth2.init({
+      client_id: clientId,
+      scope: 'https://www.googleapis.com/auth/drive.file'
+    });
+
+    isInitialized = true;
     
-    // Simulate upload delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    // Check if user is already signed in
+    const authInstance = gapi.auth2.getAuthInstance();
+    isSignedIn = authInstance.isSignedIn.get();
     
-    // Return a mock file ID
-    const mockFileId = `drive_file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    
-    console.log(`File ${fileName} uploaded to Google Drive with ID: ${mockFileId}`);
-    
-    return mockFileId;
-    
-    // Real implementation would look like this:
-    /*
+  } catch (error) {
+    console.error('Failed to initialize Google Drive auth:', error);
+    throw new Error('Failed to initialize Google Drive authentication');
+  }
+}
+
+export async function signInToGoogleDrive(): Promise<void> {
+  if (!isInitialized) {
+    await initializeGoogleDriveAuth();
+  }
+
+  const authInstance = gapi.auth2.getAuthInstance();
+  
+  if (!authInstance.isSignedIn.get()) {
+    await authInstance.signIn();
+    isSignedIn = true;
+  }
+}
+
+export async function uploadToGoogleDrive(file: Blob, fileName: string): Promise<string> {
+  try {
+    // Ensure user is signed in
+    if (!isSignedIn) {
+      await signInToGoogleDrive();
+    }
+
+    // Load the Drive API
+    await new Promise<void>((resolve, reject) => {
+      gapi.load('client', {
+        callback: resolve,
+        onerror: reject,
+      });
+    });
+
+    await gapi.client.init({
+      discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'],
+    });
+
+    // Get the access token
+    const authInstance = gapi.auth2.getAuthInstance();
+    const user = authInstance.currentUser.get();
+    const accessToken = user.getAuthResponse().access_token;
+
+    // Create metadata for the file
     const metadata = {
       name: fileName,
-      parents: ['your-folder-id'], // Optional: specify folder
+      parents: [import.meta.env.VITE_GOOGLE_DRIVE_FOLDER_ID || undefined].filter(Boolean),
     };
 
-    const form = new FormData();
-    form.append('metadata', new Blob([JSON.stringify(metadata)], {type: 'application/json'}));
-    form.append('file', file);
+    // Create multipart form data
+    const formData = new FormData();
+    formData.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+    formData.append('file', file);
 
+    // Upload to Google Drive
     const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${accessToken}`,
       },
-      body: form,
+      body: formData,
     });
 
     if (!response.ok) {
@@ -51,33 +126,16 @@ export async function uploadToGoogleDrive(file: Blob, fileName: string): Promise
     }
 
     const result = await response.json();
+    console.log(`File ${fileName} uploaded to Google Drive with ID: ${result.id}`);
+    
     return result.id;
-    */
+    
   } catch (error) {
     console.error('Google Drive upload error:', error);
-    throw new Error('Failed to upload file to Google Drive');
+    throw new Error('Failed to upload file to Google Drive. Please check your authentication and try again.');
   }
 }
 
-export async function initializeGoogleDriveAuth(): Promise<void> {
-  // Initialize Google Drive authentication
-  // This would typically involve loading the Google API client
-  // and setting up OAuth2 flow
-  
-  console.log("Google Drive authentication would be initialized here");
-  
-  // Real implementation would load the Google API:
-  /*
-  await new Promise((resolve, reject) => {
-    gapi.load('auth2', {
-      callback: resolve,
-      onerror: reject,
-    });
-  });
-
-  await gapi.auth2.init({
-    client_id: 'your-google-client-id',
-    scope: 'https://www.googleapis.com/auth/drive.file'
-  });
-  */
+export function isGoogleDriveSignedIn(): boolean {
+  return isSignedIn && isInitialized;
 }
