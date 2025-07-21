@@ -1,0 +1,126 @@
+
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>Delivery Ticket - ADD-2025-001</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          margin: 20px;
+          color: #333;
+        }
+        .header {
+          text-align: center;
+          border-bottom: 2px solid #2D7D32;
+          padding-bottom: 20px;
+          margin-bottom: 30px;
+        }
+        .company-name {
+          font-size: 24px;
+          font-weight: bold;
+          color: #2D7D32;
+          margin-bottom: 5px;
+        }
+        .subtitle {
+          color: #FF6F00;
+          font-weight: bold;
+          margin-bottom: 10px;
+        }
+        .ticket-number {
+          font-size: 12px;
+          color: #666;
+        }
+        .content {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 20px;
+          margin-bottom: 30px;
+        }
+        .field {
+          margin-bottom: 15px;
+        }
+        .field-label {
+          font-weight: bold;
+          color: #555;
+          margin-bottom: 5px;
+        }
+        .field-value {
+          padding: 8px;
+          border: 1px solid #ddd;
+          background-color: #f9f9f9;
+        }
+        .full-width {
+          grid-column: 1 / -1;
+        }
+        .signature-section {
+          margin-top: 40px;
+          border-top: 1px solid #ddd;
+          padding-top: 20px;
+        }
+        .signature-box {
+          border: 1px solid #ddd;
+          height: 100px;
+          margin-top: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background-color: #f9f9f9;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <div class="company-name">ANGRY DRAGON DELIVERY</div>
+        <div class="subtitle">DELIVERY CONFIRMATION TICKET</div>
+        <div class="ticket-number">Ticket #ADD-2025-001</div>
+      </div>
+      
+      <div class="content">
+        <div class="field">
+          <div class="field-label">Delivery Date:</div>
+          <div class="field-value">2025-07-21</div>
+        </div>
+        
+        <div class="field">
+          <div class="field-label">Quantity:</div>
+          <div class="field-value">1 units</div>
+        </div>
+        
+        <div class="field full-width">
+          <div class="field-label">Shipping From:</div>
+          <div class="field-value">Axis WW</div>
+        </div>
+        
+        <div class="field full-width">
+          <div class="field-label">Shipping To:</div>
+          <div class="field-value">Wetzel Farms</div>
+        </div>
+        
+        <div class="field">
+          <div class="field-label">Product Name:</div>
+          <div class="field-value">Wheat</div>
+        </div>
+        
+        <div class="field">
+          <div class="field-label">Lot Number:</div>
+          <div class="field-value">8558</div>
+        </div>
+        
+        
+      </div>
+      
+      <div class="signature-section">
+        <div class="field-label">Customer Signature:</div>
+        <div class="signature-box">
+          <img src="data:image/png;base64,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" style="max-width: 100%; max-height: 100%; object-fit: contain;" alt="Customer Signature" />
+        </div>
+      </div>
+      
+      <div style="margin-top: 30px; font-size: 12px; color: #666; text-align: center;">
+        Generated on 7/21/2025, 3:59:19 PM<br/>
+        Status: PENDING
+      </div>
+    </body>
+    </html>
+  

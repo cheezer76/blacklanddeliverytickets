@@ -1,156 +1,134 @@
+import jsPDF from 'jspdf';
 import type { DeliveryTicket } from "@shared/schema";
 
 export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
-  // For a real implementation, you'd use a library like jsPDF or PDFKit
-  // Here we'll create a simple HTML-to-PDF conversion
+  const pdf = new jsPDF();
   
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="UTF-8">
-      <title>Delivery Ticket - ${ticket.ticketNumber}</title>
-      <style>
-        body {
-          font-family: Arial, sans-serif;
-          margin: 20px;
-          color: #333;
-        }
-        .header {
-          text-align: center;
-          border-bottom: 2px solid #2D7D32;
-          padding-bottom: 20px;
-          margin-bottom: 30px;
-        }
-        .company-name {
-          font-size: 24px;
-          font-weight: bold;
-          color: #2D7D32;
-          margin-bottom: 5px;
-        }
-        .subtitle {
-          color: #FF6F00;
-          font-weight: bold;
-          margin-bottom: 10px;
-        }
-        .ticket-number {
-          font-size: 12px;
-          color: #666;
-        }
-        .content {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 20px;
-          margin-bottom: 30px;
-        }
-        .field {
-          margin-bottom: 15px;
-        }
-        .field-label {
-          font-weight: bold;
-          color: #555;
-          margin-bottom: 5px;
-        }
-        .field-value {
-          padding: 8px;
-          border: 1px solid #ddd;
-          background-color: #f9f9f9;
-        }
-        .full-width {
-          grid-column: 1 / -1;
-        }
-        .signature-section {
-          margin-top: 40px;
-          border-top: 1px solid #ddd;
-          padding-top: 20px;
-        }
-        .signature-box {
-          border: 1px solid #ddd;
-          height: 100px;
-          margin-top: 10px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background-color: #f9f9f9;
-        }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <div class="company-name">ANGRY DRAGON DELIVERY</div>
-        <div class="subtitle">DELIVERY CONFIRMATION TICKET</div>
-        <div class="ticket-number">Ticket #${ticket.ticketNumber}</div>
-      </div>
-      
-      <div class="content">
-        <div class="field">
-          <div class="field-label">Delivery Date:</div>
-          <div class="field-value">${ticket.deliveryDate}</div>
-        </div>
-        
-        <div class="field">
-          <div class="field-label">Quantity:</div>
-          <div class="field-value">${ticket.quantity} units</div>
-        </div>
-        
-        <div class="field full-width">
-          <div class="field-label">Shipping From:</div>
-          <div class="field-value">${ticket.shippingFrom}</div>
-        </div>
-        
-        <div class="field full-width">
-          <div class="field-label">Shipping To:</div>
-          <div class="field-value">${ticket.shippingTo}</div>
-        </div>
-        
-        <div class="field">
-          <div class="field-label">Product Name:</div>
-          <div class="field-value">${ticket.productName}</div>
-        </div>
-        
-        <div class="field">
-          <div class="field-label">Lot Number:</div>
-          <div class="field-value">${ticket.lotNumber}</div>
-        </div>
-        
-        ${ticket.comments ? `
-        <div class="field full-width">
-          <div class="field-label">Comments:</div>
-          <div class="field-value">${ticket.comments}</div>
-        </div>
-        ` : ''}
-      </div>
-      
-      <div class="signature-section">
-        <div class="field-label">Customer Signature:</div>
-        <div class="signature-box">
-          ${ticket.signatureData ? 
-            `<img src="${ticket.signatureData}" style="max-width: 100%; max-height: 100%; object-fit: contain;" alt="Customer Signature" />` : 
-            'Signature not captured'
-          }
-        </div>
-      </div>
-      
-      <div style="margin-top: 30px; font-size: 12px; color: #666; text-align: center;">
-        Generated on ${new Date().toLocaleString()}<br/>
-        Status: ${ticket.status.toUpperCase()}
-      </div>
-    </body>
-    </html>
-  `;
-
-  // Convert HTML to PDF using browser's print functionality
-  // In a real implementation, you'd use a proper PDF library
-  const blob = new Blob([htmlContent], { type: 'text/html' });
+  // Set up the document
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const margin = 20;
+  let yPosition = margin;
   
-  // For demonstration, we'll return the HTML as a blob
-  // In production, you'd convert this to PDF using libraries like:
-  // - jsPDF
-  // - PDFKit
-  // - Puppeteer (server-side)
-  // - html2pdf.js
+  // Helper function to add text and move Y position
+  const addText = (text: string, fontSize: number = 12, isBold: boolean = false, color: string = '#000000') => {
+    pdf.setFontSize(fontSize);
+    pdf.setFont('helvetica', isBold ? 'bold' : 'normal');
+    pdf.setTextColor(color);
+    pdf.text(text, margin, yPosition);
+    yPosition += fontSize * 0.6; // Line spacing
+  };
   
-  return blob;
+  const addField = (label: string, value: string, sameLine: boolean = false) => {
+    if (sameLine && yPosition > margin) {
+      yPosition -= 12 * 0.6; // Move back up for same line
+      pdf.setFont('helvetica', 'bold');
+      pdf.text(label, pageWidth / 2, yPosition);
+      pdf.setFont('helvetica', 'normal');
+      pdf.text(value, pageWidth / 2 + 40, yPosition);
+      yPosition += 12 * 0.6;
+    } else {
+      pdf.setFont('helvetica', 'bold');
+      pdf.text(label, margin, yPosition);
+      yPosition += 8;
+      pdf.setFont('helvetica', 'normal');
+      pdf.text(value, margin, yPosition);
+      yPosition += 15;
+    }
+  };
+  
+  // Header
+  pdf.setFontSize(24);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor('#2D7D32');
+  pdf.text('ANGRY DRAGON DELIVERY', pageWidth / 2, yPosition, { align: 'center' });
+  yPosition += 20;
+  
+  pdf.setFontSize(16);
+  pdf.setTextColor('#FF6F00');
+  pdf.text('DELIVERY CONFIRMATION TICKET', pageWidth / 2, yPosition, { align: 'center' });
+  yPosition += 15;
+  
+  pdf.setFontSize(12);
+  pdf.setTextColor('#666666');
+  pdf.text(`Ticket #${ticket.ticketNumber}`, pageWidth / 2, yPosition, { align: 'center' });
+  yPosition += 20;
+  
+  // Draw header line
+  pdf.setDrawColor('#2D7D32');
+  pdf.setLineWidth(2);
+  pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+  yPosition += 20;
+  
+  // Reset color for content
+  pdf.setTextColor('#000000');
+  
+  // Content fields
+  addField('Delivery Date:', ticket.deliveryDate);
+  addField('Quantity:', `${ticket.quantity} units`, true);
+  yPosition += 5;
+  
+  addField('Shipping From:', ticket.shippingFrom);
+  addField('Shipping To:', ticket.shippingTo);
+  
+  addField('Product Name:', ticket.productName);
+  addField('Lot Number:', ticket.lotNumber, true);
+  yPosition += 5;
+  
+  if (ticket.comments) {
+    addField('Comments:', ticket.comments);
+  }
+  
+  // Signature section
+  yPosition += 10;
+  pdf.setDrawColor('#DDDDDD');
+  pdf.setLineWidth(1);
+  pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+  yPosition += 15;
+  
+  pdf.setFont('helvetica', 'bold');
+  pdf.text('Customer Signature:', margin, yPosition);
+  yPosition += 10;
+  
+  // Signature box
+  const signatureBoxHeight = 40;
+  pdf.rect(margin, yPosition, pageWidth - 2 * margin, signatureBoxHeight);
+  
+  // Add signature image if available
+  if (ticket.signatureData) {
+    try {
+      // Add signature image to PDF
+      const signatureImg = ticket.signatureData;
+      pdf.addImage(
+        signatureImg, 
+        'PNG', 
+        margin + 5, 
+        yPosition + 5, 
+        pageWidth - 2 * margin - 10, 
+        signatureBoxHeight - 10
+      );
+    } catch (error) {
+      // If image fails, add text
+      pdf.setFont('helvetica', 'normal');
+      pdf.setTextColor('#999999');
+      pdf.text('Signature captured', margin + 5, yPosition + signatureBoxHeight / 2);
+    }
+  } else {
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor('#999999');
+    pdf.text('No signature captured', margin + 5, yPosition + signatureBoxHeight / 2);
+  }
+  
+  yPosition += signatureBoxHeight + 20;
+  
+  // Footer
+  pdf.setFontSize(10);
+  pdf.setTextColor('#666666');
+  const footerText = `Generated on ${new Date().toLocaleString()} | Status: ${ticket.status.toUpperCase()}`;
+  pdf.text(footerText, pageWidth / 2, yPosition, { align: 'center' });
+  
+  // Convert to blob
+  const pdfBlob = pdf.output('blob');
+  return pdfBlob;
 }
 
 export async function printTicket(ticket: DeliveryTicket): Promise<void> {
