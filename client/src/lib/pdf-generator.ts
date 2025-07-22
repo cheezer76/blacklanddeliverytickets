@@ -7,8 +7,19 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   
   // Set up the document
   const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
   const margin = 20;
   let yPosition = margin;
+  
+  // Function to check if we need a page break
+  const checkPageBreak = (spaceNeeded: number) => {
+    if (yPosition + spaceNeeded > pageHeight - margin) {
+      pdf.addPage();
+      yPosition = margin + 20; // Start with some top margin on new page
+      return true; // Page was added
+    }
+    return false; // No page break needed
+  };
   
   // Helper function to add text and move Y position
   const addText = (text: string, fontSize: number = 12, isBold: boolean = false, color: string = '#000000') => {
@@ -70,18 +81,18 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   pdf.setFontSize(16);
   pdf.setTextColor('#FF6F00');
   pdf.text('DELIVERY CONFIRMATION TICKET', pageWidth / 2, yPosition, { align: 'center' });
-  yPosition += 15;
+  yPosition += 12;
   
   pdf.setFontSize(12);
   pdf.setTextColor('#666666');
   pdf.text(`Ticket #${ticket.ticketNumber}`, pageWidth / 2, yPosition, { align: 'center' });
-  yPosition += 20;
+  yPosition += 15;
   
   // Draw header line
   pdf.setDrawColor('#2D7D32');
   pdf.setLineWidth(2);
   pdf.line(margin, yPosition, pageWidth - margin, yPosition);
-  yPosition += 20;
+  yPosition += 15;
   
   // Reset color for content
   pdf.setTextColor('#000000');
@@ -97,7 +108,7 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   pdf.setFont('helvetica', 'bold');
   pdf.setTextColor('#2D7D32');
   pdf.text('PRODUCTS:', margin, yPosition);
-  yPosition += 15;
+  yPosition += 12;
   
   // Get products from either the new products array or fallback to single product fields
   let products: Array<{ quantity: number; productName: string; packageType?: string; lotNumber: string }> = [];
@@ -129,26 +140,30 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     fields.push({ label: 'Lot Number:', value: product.lotNumber });
     
     addFieldsOnSameLine(fields);
-    yPosition += 3; // Space between product lines
+    yPosition += 2; // Reduced space between product lines
   });
   
   if (ticket.comments) {
     addField('Comments:', ticket.comments);
   }
   
-  // Signature section
-  yPosition += 10;
+  // Signature section - check for page break before signature
+  yPosition += 8;
+  
+  // Check if signature section needs a new page (need ~80 units for signature section)
+  checkPageBreak(80);
+  
   pdf.setDrawColor('#DDDDDD');
   pdf.setLineWidth(1);
   pdf.line(margin, yPosition, pageWidth - margin, yPosition);
-  yPosition += 15;
+  yPosition += 10;
   
   pdf.setFont('helvetica', 'bold');
   pdf.text('Customer Signature:', margin, yPosition);
   yPosition += 10;
   
   // Signature box
-  const signatureBoxHeight = 60;
+  const signatureBoxHeight = 50; // Reduced height slightly
   pdf.setDrawColor('#CCCCCC');
   pdf.rect(margin, yPosition, pageWidth - 2 * margin, signatureBoxHeight);
   
