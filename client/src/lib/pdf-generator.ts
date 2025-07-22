@@ -122,17 +122,6 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     yPosition += 3; // Space between product lines
   });
   
-  // Add blank product lines if needed (up to 4 total)
-  const remainingLines = Math.max(0, 4 - products.length);
-  for (let i = 0; i < remainingLines; i++) {
-    addFieldsOnSameLine([
-      { label: 'Quantity:', value: '__________' },
-      { label: 'Product Name:', value: '____________________' },
-      { label: 'Lot Number:', value: '____________________' }
-    ]);
-    yPosition += 3;
-  }
-  
   if (ticket.comments) {
     addField('Comments:', ticket.comments);
   }
@@ -153,7 +142,7 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   pdf.rect(margin, yPosition, pageWidth - 2 * margin, signatureBoxHeight);
   
   // Add signature image if available
-  if (ticket.signatureData) {
+  if (ticket.signatureData && ticket.signatureData.trim() !== '') {
     try {
       // Add signature image to PDF
       const signatureImg = ticket.signatureData;
@@ -163,13 +152,16 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
         margin + 5, 
         yPosition + 5, 
         pageWidth - 2 * margin - 10, 
-        signatureBoxHeight - 10
+        signatureBoxHeight - 10,
+        undefined,
+        'FAST'
       );
     } catch (error) {
+      console.error('Error adding signature to PDF:', error);
       // If image fails, add text
       pdf.setFont('helvetica', 'normal');
       pdf.setTextColor('#999999');
-      pdf.text('Signature captured', margin + 5, yPosition + signatureBoxHeight / 2);
+      pdf.text('Signature data corrupted', margin + 5, yPosition + signatureBoxHeight / 2);
     }
   } else {
     pdf.setFont('helvetica', 'normal');
