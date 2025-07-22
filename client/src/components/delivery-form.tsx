@@ -57,7 +57,15 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
 
   const createTicketMutation = useMutation({
     mutationFn: async (data: InsertDeliveryTicket) => {
-      const response = await apiRequest("POST", "/api/tickets", data);
+      // Map products data to maintain backward compatibility
+      const submissionData = {
+        ...data,
+        // Use first product for backward compatibility fields
+        quantity: data.products[0]?.quantity || 1,
+        productName: data.products[0]?.productName || "",
+        lotNumber: data.products[0]?.lotNumber || "",
+      };
+      const response = await apiRequest("POST", "/api/tickets", submissionData);
       return response.json();
     },
     onSuccess: () => {
@@ -184,7 +192,15 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     }
 
     // First create the ticket
-    const ticketData = { ...formData, signatureData, status: "pending" as const };
+    const ticketData = { 
+      ...formData, 
+      signatureData, 
+      status: "pending" as const,
+      // Use first product for backward compatibility fields
+      quantity: formData.products[0]?.quantity || 1,
+      productName: formData.products[0]?.productName || "",
+      lotNumber: formData.products[0]?.lotNumber || "",
+    };
     try {
       const response = await apiRequest("POST", "/api/tickets", ticketData);
       const ticket = await response.json();
@@ -283,10 +299,9 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 <h3 className="text-sm font-medium text-gray-700">Products</h3>
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
                   onClick={() => append({ quantity: 1, productName: "", lotNumber: "" })}
-                  className="text-dragon-green border-dragon-green hover:bg-dragon-green hover:text-white"
+                  className="bg-dragon-green text-white hover:bg-dragon-green/90"
                 >
                   <Plus size={16} className="mr-1" />
                   Add Product
@@ -418,8 +433,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
             </p>
             <Button 
               type="button" 
-              variant="outline"
-              className="w-full border-fire-orange text-fire-orange hover:bg-fire-orange hover:text-white"
+              className="w-full bg-dragon-green text-white hover:bg-dragon-green/90"
               onClick={handleGoogleSignIn}
             >
               <LogIn className="mr-2" size={16} />
