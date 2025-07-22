@@ -86,13 +86,12 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   // Reset color for content
   pdf.setTextColor('#000000');
   
-  // Content fields
-  addField('Delivery Date:', ticket.deliveryDate);
-  yPosition += 5;
-  
-  addField('Shipping From:', ticket.shippingFrom);
-  addField('Shipping To:', ticket.shippingTo);
-  yPosition += 5;
+  // Content fields - put delivery info on same line to save space
+  addFieldsOnSameLine([
+    { label: 'Date:', value: new Date(ticket.deliveryDate).toLocaleDateString() },
+    { label: 'From:', value: ticket.shippingFrom },
+    { label: 'To:', value: ticket.shippingTo }
+  ]);
   
   // Products section header
   pdf.setFont('helvetica', 'bold');
@@ -160,25 +159,20 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
       pdf.setFillColor('#F0F0F0');
       pdf.rect(margin + 3, yPosition + 3, pageWidth - 2 * margin - 6, signatureBoxHeight - 6, 'F');
       
-      // Try to add the signature with very simple approach
+      // Add the signature with proper dimensions
+      const signatureWidth = pageWidth - 2 * margin - 10;
+      const signatureHeight = signatureBoxHeight - 10;
+      
       pdf.addImage(
         ticket.signatureData,
-        'JPEG', // Try JPEG format
+        'JPEG',
         margin + 5,
         yPosition + 5,
-        100, // Fixed width for testing
-        40,  // Fixed height for testing
-        'signature',
-        'SLOW' // Use slow compression for better quality
+        signatureWidth,
+        signatureHeight
       );
       
-      console.log('TESTING: Signature added with fixed dimensions');
-      
-      // Also add some text to confirm this section is reached
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(8);
-      pdf.setTextColor('#0000FF');
-      pdf.text('Signature processed', margin + 110, yPosition + 25);
+      console.log('Signature added successfully to PDF');
       
     } catch (error) {
       console.error('Signature error details:', error);
@@ -186,7 +180,7 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
       // Show detailed error in PDF
       pdf.setFont('helvetica', 'normal');
       pdf.setTextColor('#FF0000');
-      pdf.text('ERROR: ' + error.message, margin + 5, yPosition + 15);
+      pdf.text('ERROR: Failed to render signature', margin + 5, yPosition + 15);
       pdf.text('Signature format: ' + (ticket.signatureData.substring(0, 30) + '...'), margin + 5, yPosition + 25);
       pdf.text('Data length: ' + ticket.signatureData.length, margin + 5, yPosition + 35);
     }
