@@ -156,41 +156,44 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   // Add signature image if available
   if (ticket.signatureData && ticket.signatureData.trim() !== '') {
     try {
-      // Ensure the signature data is properly formatted
-      let signatureImg = ticket.signatureData;
-      if (!signatureImg.startsWith('data:image/')) {
-        signatureImg = 'data:image/png;base64,' + signatureImg;
-      }
+      // Add a visual border to signature area for testing
+      pdf.setFillColor('#F0F0F0');
+      pdf.rect(margin + 3, yPosition + 3, pageWidth - 2 * margin - 6, signatureBoxHeight - 6, 'F');
       
-      // Add a white background to the signature area first
-      pdf.setFillColor('#FFFFFF');
-      pdf.rect(margin + 5, yPosition + 5, pageWidth - 2 * margin - 10, signatureBoxHeight - 10, 'F');
-      
-      // Add signature image to PDF with specific dimensions
-      const signatureWidth = pageWidth - 2 * margin - 10;
-      const signatureHeight = signatureBoxHeight - 10;
-      
+      // Try to add the signature with very simple approach
       pdf.addImage(
-        signatureImg, 
-        'PNG', 
-        margin + 5, 
-        yPosition + 5, 
-        signatureWidth,
-        signatureHeight
+        ticket.signatureData,
+        'JPEG', // Try JPEG format
+        margin + 5,
+        yPosition + 5,
+        100, // Fixed width for testing
+        40,  // Fixed height for testing
+        'signature',
+        'SLOW' // Use slow compression for better quality
       );
       
-      console.log('Signature rendered at position:', margin + 5, yPosition + 5, 'with dimensions:', signatureWidth, 'x', signatureHeight);
+      console.log('TESTING: Signature added with fixed dimensions');
+      
+      // Also add some text to confirm this section is reached
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      pdf.setTextColor('#0000FF');
+      pdf.text('Signature processed', margin + 110, yPosition + 25);
+      
     } catch (error) {
-      console.error('Error adding signature to PDF:', error);
-      // If image fails, add text
+      console.error('Signature error details:', error);
+      
+      // Show detailed error in PDF
       pdf.setFont('helvetica', 'normal');
       pdf.setTextColor('#FF0000');
-      pdf.text('ERROR: Could not render signature', margin + 5, yPosition + signatureBoxHeight / 2);
+      pdf.text('ERROR: ' + error.message, margin + 5, yPosition + 15);
+      pdf.text('Signature format: ' + (ticket.signatureData.substring(0, 30) + '...'), margin + 5, yPosition + 25);
+      pdf.text('Data length: ' + ticket.signatureData.length, margin + 5, yPosition + 35);
     }
   } else {
     pdf.setFont('helvetica', 'normal');
-    pdf.setTextColor('#999999');
-    pdf.text('No signature captured', margin + 5, yPosition + signatureBoxHeight / 2);
+    pdf.setTextColor('#FF0000');
+    pdf.text('NO SIGNATURE DATA FOUND', margin + 5, yPosition + signatureBoxHeight / 2);
   }
   
   yPosition += signatureBoxHeight + 20;

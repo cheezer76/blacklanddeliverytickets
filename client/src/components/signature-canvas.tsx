@@ -115,8 +115,8 @@ export function SignatureCanvas({ onSignatureChange }: SignatureCanvasProps) {
       return;
     }
 
-    // Get signature data with high quality and white background
-    const signatureData = canvas.toDataURL('image/png', 1.0);
+    // Get signature data as JPEG with white background for better PDF compatibility
+    const signatureData = canvas.toDataURL('image/jpeg', 0.95);
     onSignatureChange(signatureData);
     
     console.log('Signature captured:', signatureData.substring(0, 50) + '... (length: ' + signatureData.length + ')');
