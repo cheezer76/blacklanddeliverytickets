@@ -6,6 +6,7 @@ import { z } from "zod";
 export const productSchema = z.object({
   quantity: z.number().min(1, "Quantity must be at least 1"),
   productName: z.string().min(1, "Product name is required"),
+  packageType: z.string().min(1, "Package type is required"),
   lotNumber: z.string().min(1, "Lot number is required"),
 });
 

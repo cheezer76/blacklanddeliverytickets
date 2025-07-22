@@ -111,6 +111,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 22, 2025
+- **Multiple Products Feature**: Added support for multiple products per delivery ticket
+- **Product Fields Enhanced**: Each product now includes Quantity, Product Name, Package Type, and Lot Number
+- **PDF Layout Improved**: Products display in organized sections with proper field ordering and alignment
+- **UI Enhancements**: Green styling for Add Product and Google Drive sign-in buttons
+- **Dynamic PDF Generation**: PDFs only show actual products added (no blank lines)
+- **Signature Handling**: Enhanced signature capture and rendering in PDFs
+
 ### July 21, 2025
 - **Google Drive Integration Completed**: Successfully implemented OAuth2 authentication using Google Identity Services (GIS)
 - **Real File Upload Working**: Delivery tickets now upload as PDFs directly to user's Google Drive

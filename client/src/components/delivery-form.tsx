@@ -43,7 +43,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       quantity: 1,
       productName: "",
       lotNumber: "",
-      products: [{ quantity: 1, productName: "", lotNumber: "" }],
+      products: [{ quantity: 1, productName: "", packageType: "", lotNumber: "" }],
       comments: "",
       signatureData: "",
       status: "pending",
@@ -300,7 +300,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => append({ quantity: 1, productName: "", lotNumber: "" })}
+                  onClick={() => append({ quantity: 1, productName: "", packageType: "", lotNumber: "" })}
                   className="bg-dragon-green text-white hover:bg-dragon-green/90"
                 >
                   <Plus size={16} className="mr-1" />
@@ -325,7 +325,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                     )}
                   </div>
                   
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 gap-3 mb-3">
                     {/* Quantity */}
                     <FormField
                       control={form.control}
@@ -365,6 +365,29 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                           </FormControl>
                           <FormLabel className="floating-label absolute left-3 top-4 text-gray-400">
                             Product Name *
+                          </FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Package Type */}
+                    <FormField
+                      control={form.control}
+                      name={`products.${index}.packageType`}
+                      render={({ field }) => (
+                        <FormItem className="input-group relative">
+                          <FormControl>
+                            <Input
+                              className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                              placeholder=" "
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormLabel className="floating-label absolute left-3 top-4 text-gray-400">
+                            Package Type *
                           </FormLabel>
                           <FormMessage />
                         </FormItem>

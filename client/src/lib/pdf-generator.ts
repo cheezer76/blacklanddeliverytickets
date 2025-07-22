@@ -34,14 +34,18 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     // Add labels
     fields.forEach((field, index) => {
       pdf.setFont('helvetica', 'bold');
-      pdf.text(field.label, margin + index * fieldWidth, yPosition);
+      pdf.text(field.label, margin + index * fieldWidth, yPosition, {
+        maxWidth: fieldWidth - 5
+      });
     });
     yPosition += 8;
     
     // Add values
     fields.forEach((field, index) => {
       pdf.setFont('helvetica', 'normal');
-      pdf.text(field.value, margin + index * fieldWidth, yPosition);
+      pdf.text(field.value, margin + index * fieldWidth, yPosition, {
+        maxWidth: fieldWidth - 5
+      });
     });
     yPosition += 15;
   };
@@ -97,7 +101,7 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   yPosition += 15;
   
   // Get products from either the new products array or fallback to single product fields
-  let products: Array<{ quantity: number; productName: string; lotNumber: string }> = [];
+  let products: Array<{ quantity: number; productName: string; packageType?: string; lotNumber: string }> = [];
   
   if (ticket.products) {
     try {
@@ -112,13 +116,20 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     products = [{ quantity: ticket.quantity, productName: ticket.productName, lotNumber: ticket.lotNumber }];
   }
     
-  // Display each product with new order: quantity, product name, lot number
+  // Display each product with new order: quantity, product name, package type, lot number
   products.forEach((product, index) => {
-    addFieldsOnSameLine([
+    const fields = [
       { label: 'Quantity:', value: `${product.quantity} units` },
       { label: 'Product Name:', value: product.productName },
-      { label: 'Lot Number:', value: product.lotNumber }
-    ]);
+    ];
+    
+    if (product.packageType) {
+      fields.push({ label: 'Package Type:', value: product.packageType });
+    }
+    
+    fields.push({ label: 'Lot Number:', value: product.lotNumber });
+    
+    addFieldsOnSameLine(fields);
     yPosition += 3; // Space between product lines
   });
   
