@@ -38,16 +38,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create new delivery ticket
   app.post("/api/tickets", async (req, res) => {
     try {
+      console.log("Request body:", JSON.stringify(req.body, null, 2));
       const validatedData = insertDeliveryTicketSchema.parse(req.body);
       const ticket = await storage.createDeliveryTicket(validatedData);
       res.status(201).json(ticket);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.log("Validation errors:", JSON.stringify(error.errors, null, 2));
         return res.status(400).json({ 
           message: "Validation error", 
           errors: error.errors 
         });
       }
+      console.error("Server error:", error);
       res.status(500).json({ message: "Failed to create ticket" });
     }
   });
