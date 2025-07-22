@@ -26,10 +26,16 @@ export function SignatureCanvas({ onSignatureChange }: SignatureCanvasProps) {
       canvas.width = rect.width * window.devicePixelRatio;
       canvas.height = rect.height * window.devicePixelRatio;
       ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      
+      // Add white background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Set drawing style
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#1B1B1B';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 3;
     };
 
     resizeCanvas();
@@ -90,7 +96,10 @@ export function SignatureCanvas({ onSignatureChange }: SignatureCanvasProps) {
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Clear and add white background
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
     setHasSignature(false);
     onSignatureChange("");
   };
@@ -106,8 +115,11 @@ export function SignatureCanvas({ onSignatureChange }: SignatureCanvasProps) {
       return;
     }
 
-    const signatureData = canvas.toDataURL();
+    // Get signature data with high quality and white background
+    const signatureData = canvas.toDataURL('image/png', 1.0);
     onSignatureChange(signatureData);
+    
+    console.log('Signature captured:', signatureData.substring(0, 50) + '... (length: ' + signatureData.length + ')');
     
     toast({
       title: "Signature Confirmed",

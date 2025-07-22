@@ -149,7 +149,8 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   yPosition += 10;
   
   // Signature box
-  const signatureBoxHeight = 40;
+  const signatureBoxHeight = 60;
+  pdf.setDrawColor('#CCCCCC');
   pdf.rect(margin, yPosition, pageWidth - 2 * margin, signatureBoxHeight);
   
   // Add signature image if available
@@ -161,21 +162,30 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
         signatureImg = 'data:image/png;base64,' + signatureImg;
       }
       
-      // Add signature image to PDF
+      // Add a white background to the signature area first
+      pdf.setFillColor('#FFFFFF');
+      pdf.rect(margin + 5, yPosition + 5, pageWidth - 2 * margin - 10, signatureBoxHeight - 10, 'F');
+      
+      // Add signature image to PDF with specific dimensions
+      const signatureWidth = pageWidth - 2 * margin - 10;
+      const signatureHeight = signatureBoxHeight - 10;
+      
       pdf.addImage(
         signatureImg, 
         'PNG', 
         margin + 5, 
         yPosition + 5, 
-        pageWidth - 2 * margin - 10, 
-        signatureBoxHeight - 10
+        signatureWidth,
+        signatureHeight
       );
+      
+      console.log('Signature rendered at position:', margin + 5, yPosition + 5, 'with dimensions:', signatureWidth, 'x', signatureHeight);
     } catch (error) {
       console.error('Error adding signature to PDF:', error);
       // If image fails, add text
       pdf.setFont('helvetica', 'normal');
-      pdf.setTextColor('#999999');
-      pdf.text('Signature capture failed', margin + 5, yPosition + signatureBoxHeight / 2);
+      pdf.setTextColor('#FF0000');
+      pdf.text('ERROR: Could not render signature', margin + 5, yPosition + signatureBoxHeight / 2);
     }
   } else {
     pdf.setFont('helvetica', 'normal');
