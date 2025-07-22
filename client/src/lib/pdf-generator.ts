@@ -19,22 +19,31 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     yPosition += fontSize * 0.6; // Line spacing
   };
   
-  const addField = (label: string, value: string, sameLine: boolean = false) => {
-    if (sameLine && yPosition > margin) {
-      yPosition -= 12 * 0.6; // Move back up for same line
+  const addField = (label: string, value: string) => {
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(label, margin, yPosition);
+    yPosition += 8;
+    pdf.setFont('helvetica', 'normal');
+    pdf.text(value, margin, yPosition);
+    yPosition += 15;
+  };
+
+  const addFieldsOnSameLine = (fields: { label: string, value: string }[]) => {
+    const fieldWidth = (pageWidth - 2 * margin) / fields.length;
+    
+    // Add labels
+    fields.forEach((field, index) => {
       pdf.setFont('helvetica', 'bold');
-      pdf.text(label, pageWidth / 2, yPosition);
+      pdf.text(field.label, margin + index * fieldWidth, yPosition);
+    });
+    yPosition += 8;
+    
+    // Add values
+    fields.forEach((field, index) => {
       pdf.setFont('helvetica', 'normal');
-      pdf.text(value, pageWidth / 2 + 40, yPosition);
-      yPosition += 12 * 0.6;
-    } else {
-      pdf.setFont('helvetica', 'bold');
-      pdf.text(label, margin, yPosition);
-      yPosition += 8;
-      pdf.setFont('helvetica', 'normal');
-      pdf.text(value, margin, yPosition);
-      yPosition += 15;
-    }
+      pdf.text(field.value, margin + index * fieldWidth, yPosition);
+    });
+    yPosition += 15;
   };
   
   // Add logo at the top
@@ -75,15 +84,31 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   
   // Content fields
   addField('Delivery Date:', ticket.deliveryDate);
-  addField('Quantity:', `${ticket.quantity} units`, true);
   yPosition += 5;
   
   addField('Shipping From:', ticket.shippingFrom);
   addField('Shipping To:', ticket.shippingTo);
-  
-  addField('Product Name:', ticket.productName);
-  addField('Lot Number:', ticket.lotNumber, true);
   yPosition += 5;
+  
+  // Product details on same line
+  addFieldsOnSameLine([
+    { label: 'Product Name:', value: ticket.productName },
+    { label: 'Quantity:', value: `${ticket.quantity} units` },
+    { label: 'Lot Number:', value: ticket.lotNumber }
+  ]);
+  
+  // Add space for additional product lines
+  yPosition += 5;
+  
+  // Add 3 more blank product lines for additional items
+  for (let i = 2; i <= 4; i++) {
+    addFieldsOnSameLine([
+      { label: `Product Name ${i}:`, value: '____________________' },
+      { label: `Quantity ${i}:`, value: '__________' },
+      { label: `Lot Number ${i}:`, value: '____________________' }
+    ]);
+    yPosition += 3; // Less space between additional lines
+  }
   
   if (ticket.comments) {
     addField('Comments:', ticket.comments);
