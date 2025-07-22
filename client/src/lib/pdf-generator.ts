@@ -153,9 +153,6 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   pdf.rect(margin, yPosition, pageWidth - 2 * margin, signatureBoxHeight);
   
   // Add signature image if available
-  console.log('Signature data length:', ticket.signatureData ? ticket.signatureData.length : 'null');
-  console.log('Signature data preview:', ticket.signatureData ? ticket.signatureData.substring(0, 50) + '...' : 'null');
-  
   if (ticket.signatureData && ticket.signatureData.trim() !== '') {
     try {
       // Ensure the signature data is properly formatted
@@ -173,8 +170,6 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
         pageWidth - 2 * margin - 10, 
         signatureBoxHeight - 10
       );
-      
-      console.log('Signature added to PDF successfully');
     } catch (error) {
       console.error('Error adding signature to PDF:', error);
       // If image fails, add text
@@ -183,7 +178,6 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
       pdf.text('Signature capture failed', margin + 5, yPosition + signatureBoxHeight / 2);
     }
   } else {
-    console.log('No signature data available');
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor('#999999');
     pdf.text('No signature captured', margin + 5, yPosition + signatureBoxHeight / 2);

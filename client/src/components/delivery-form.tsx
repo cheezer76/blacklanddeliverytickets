@@ -67,10 +67,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
         lotNumber: data.products[0]?.lotNumber || "",
       };
       
-      console.log('Submitting ticket data:', {
-        ...submissionData,
-        signatureData: submissionData.signatureData ? 'Present (length: ' + submissionData.signatureData.length + ')' : 'Missing'
-      });
+
       
       const response = await apiRequest("POST", "/api/tickets", submissionData);
       return response.json();
@@ -98,10 +95,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       const ticket = await apiRequest("GET", `/api/tickets/${ticketId}`);
       const ticketData = await ticket.json();
       
-      console.log('Retrieved ticket data for PDF generation:', {
-        ...ticketData,
-        signatureData: ticketData.signatureData ? 'Present (length: ' + ticketData.signatureData.length + ')' : 'Missing'
-      });
+
       
       // Generate PDF
       const pdfBlob = await generateTicketPDF(ticketData);
