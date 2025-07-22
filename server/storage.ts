@@ -73,6 +73,7 @@ export class MemStorage implements IStorage {
       driveFileId: null,
       comments: insertTicket.comments || null,
       signatureData: insertTicket.signatureData || null,
+      products: insertTicket.products ? JSON.stringify(insertTicket.products) : null,
     };
     
     this.deliveryTickets.set(id, ticket);

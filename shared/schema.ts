@@ -2,6 +2,13 @@ import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Define product schema
+export const productSchema = z.object({
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  productName: z.string().min(1, "Product name is required"),
+  lotNumber: z.string().min(1, "Lot number is required"),
+});
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
@@ -14,9 +21,12 @@ export const deliveryTickets = pgTable("delivery_tickets", {
   deliveryDate: text("delivery_date").notNull(),
   shippingFrom: text("shipping_from").notNull(),
   shippingTo: text("shipping_to").notNull(),
+  // Keep backward compatibility with single product fields
   quantity: integer("quantity").notNull(),
   productName: text("product_name").notNull(),
   lotNumber: text("lot_number").notNull(),
+  // New field for multiple products as JSON text
+  products: text("products"),
   comments: text("comments"),
   signatureData: text("signature_data"),
   status: text("status").notNull().default("pending"),
@@ -43,11 +53,13 @@ export const insertDeliveryTicketSchema = createInsertSchema(deliveryTickets).om
   quantity: z.number().min(1, "Quantity must be at least 1"),
   productName: z.string().min(1, "Product name is required"),
   lotNumber: z.string().min(1, "Lot number is required"),
+  products: z.array(productSchema).min(1, "At least one product is required"),
   comments: z.string().optional(),
   signatureData: z.string().optional(),
   status: z.string().default("pending"),
 });
 
+export type Product = z.infer<typeof productSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertDeliveryTicket = z.infer<typeof insertDeliveryTicketSchema>;

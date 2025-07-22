@@ -90,24 +90,47 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   addField('Shipping To:', ticket.shippingTo);
   yPosition += 5;
   
-  // Product details on same line
-  addFieldsOnSameLine([
-    { label: 'Product Name:', value: ticket.productName },
-    { label: 'Quantity:', value: `${ticket.quantity} units` },
-    { label: 'Lot Number:', value: ticket.lotNumber }
-  ]);
+  // Products section header
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor('#2D7D32');
+  pdf.text('PRODUCTS:', margin, yPosition);
+  yPosition += 15;
   
-  // Add space for additional product lines
-  yPosition += 5;
+  // Get products from either the new products array or fallback to single product fields
+  let products: Array<{ quantity: number; productName: string; lotNumber: string }> = [];
   
-  // Add 3 more blank product lines for additional items
-  for (let i = 2; i <= 4; i++) {
+  if (ticket.products) {
+    try {
+      // Try to parse JSON products
+      products = JSON.parse(ticket.products);
+    } catch (error) {
+      // Fallback to single product
+      products = [{ quantity: ticket.quantity, productName: ticket.productName, lotNumber: ticket.lotNumber }];
+    }
+  } else {
+    // Fallback to single product
+    products = [{ quantity: ticket.quantity, productName: ticket.productName, lotNumber: ticket.lotNumber }];
+  }
+    
+  // Display each product with new order: quantity, product name, lot number
+  products.forEach((product, index) => {
     addFieldsOnSameLine([
-      { label: `Product Name ${i}:`, value: '____________________' },
-      { label: `Quantity ${i}:`, value: '__________' },
-      { label: `Lot Number ${i}:`, value: '____________________' }
+      { label: 'Quantity:', value: `${product.quantity} units` },
+      { label: 'Product Name:', value: product.productName },
+      { label: 'Lot Number:', value: product.lotNumber }
     ]);
-    yPosition += 3; // Less space between additional lines
+    yPosition += 3; // Space between product lines
+  });
+  
+  // Add blank product lines if needed (up to 4 total)
+  const remainingLines = Math.max(0, 4 - products.length);
+  for (let i = 0; i < remainingLines; i++) {
+    addFieldsOnSameLine([
+      { label: 'Quantity:', value: '__________' },
+      { label: 'Product Name:', value: '____________________' },
+      { label: 'Lot Number:', value: '____________________' }
+    ]);
+    yPosition += 3;
   }
   
   if (ticket.comments) {

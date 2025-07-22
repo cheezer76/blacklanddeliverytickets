@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Eye, Save, CloudUpload, LogIn } from "lucide-react";
-import { insertDeliveryTicketSchema, type InsertDeliveryTicket } from "@shared/schema";
+import { ClipboardList, Eye, Save, CloudUpload, LogIn, Plus, Trash2 } from "lucide-react";
+import { insertDeliveryTicketSchema, type InsertDeliveryTicket, type Product } from "@shared/schema";
 import { SignatureCanvas } from "@/components/signature-canvas";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,10 +43,16 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       quantity: 1,
       productName: "",
       lotNumber: "",
+      products: [{ quantity: 1, productName: "", lotNumber: "" }],
       comments: "",
       signatureData: "",
       status: "pending",
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "products",
   });
 
   const createTicketMutation = useMutation({
@@ -271,72 +277,109 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
               )}
             />
 
-            {/* Quantity and Product Name Row */}
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="quantity"
-                render={({ field }) => (
-                  <FormItem className="input-group relative">
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min="1"
-                        className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
-                        placeholder=" "
-                        {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
-                      />
-                    </FormControl>
-                    <FormLabel className="floating-label absolute left-3 top-4 text-gray-400">
-                      Quantity *
-                    </FormLabel>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="productName"
-                render={({ field }) => (
-                  <FormItem className="input-group relative">
-                    <FormControl>
-                      <Input
-                        className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
-                        placeholder=" "
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormLabel className="floating-label absolute left-3 top-4 text-gray-400">
-                      Product *
-                    </FormLabel>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            {/* Products Section */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium text-gray-700">Products</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => append({ quantity: 1, productName: "", lotNumber: "" })}
+                  className="text-dragon-green border-dragon-green hover:bg-dragon-green hover:text-white"
+                >
+                  <Plus size={16} className="mr-1" />
+                  Add Product
+                </Button>
+              </div>
 
-            {/* Lot Number */}
-            <FormField
-              control={form.control}
-              name="lotNumber"
-              render={({ field }) => (
-                <FormItem className="input-group relative">
-                  <FormControl>
-                    <Input
-                      className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
-                      placeholder=" "
-                      {...field}
+              {fields.map((field, index) => (
+                <div key={field.id} className="border border-gray-200 rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-sm font-medium text-gray-600">Product {index + 1}</span>
+                    {fields.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => remove(index)}
+                        className="text-red-600 border-red-600 hover:bg-red-600 hover:text-white"
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    )}
+                  </div>
+                  
+                  <div className="grid grid-cols-3 gap-3">
+                    {/* Quantity */}
+                    <FormField
+                      control={form.control}
+                      name={`products.${index}.quantity`}
+                      render={({ field }) => (
+                        <FormItem className="input-group relative">
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="1"
+                              className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                              placeholder=" "
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                            />
+                          </FormControl>
+                          <FormLabel className="floating-label absolute left-3 top-4 text-gray-400">
+                            Quantity *
+                          </FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </FormControl>
-                  <FormLabel className="floating-label absolute left-3 top-4 text-gray-400">
-                    Lot Number *
-                  </FormLabel>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+
+                    {/* Product Name */}
+                    <FormField
+                      control={form.control}
+                      name={`products.${index}.productName`}
+                      render={({ field }) => (
+                        <FormItem className="input-group relative">
+                          <FormControl>
+                            <Input
+                              className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                              placeholder=" "
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormLabel className="floating-label absolute left-3 top-4 text-gray-400">
+                            Product Name *
+                          </FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Lot Number */}
+                    <FormField
+                      control={form.control}
+                      name={`products.${index}.lotNumber`}
+                      render={({ field }) => (
+                        <FormItem className="input-group relative">
+                          <FormControl>
+                            <Input
+                              className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                              placeholder=" "
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormLabel className="floating-label absolute left-3 top-4 text-gray-400">
+                            Lot Number *
+                          </FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
 
             {/* Comments */}
             <FormField
