@@ -60,11 +60,18 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       // Map products data to maintain backward compatibility
       const submissionData = {
         ...data,
+        signatureData: data.signatureData || signatureData, // Ensure signature data is included
         // Use first product for backward compatibility fields
         quantity: data.products[0]?.quantity || 1,
         productName: data.products[0]?.productName || "",
         lotNumber: data.products[0]?.lotNumber || "",
       };
+      
+      console.log('Submitting ticket data:', {
+        ...submissionData,
+        signatureData: submissionData.signatureData ? 'Present (length: ' + submissionData.signatureData.length + ')' : 'Missing'
+      });
+      
       const response = await apiRequest("POST", "/api/tickets", submissionData);
       return response.json();
     },
@@ -90,6 +97,11 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     mutationFn: async (ticketId: number) => {
       const ticket = await apiRequest("GET", `/api/tickets/${ticketId}`);
       const ticketData = await ticket.json();
+      
+      console.log('Retrieved ticket data for PDF generation:', {
+        ...ticketData,
+        signatureData: ticketData.signatureData ? 'Present (length: ' + ticketData.signatureData.length + ')' : 'Missing'
+      });
       
       // Generate PDF
       const pdfBlob = await generateTicketPDF(ticketData);
