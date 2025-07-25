@@ -30,8 +30,13 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
 
   // Function to load Google Drive folders
   const loadDriveFolders = async () => {
-    if (!isGoogleSignedIn) {
-      console.log('Not signed in, skipping folder load');
+    console.log('loadDriveFolders called, isGoogleSignedIn:', isGoogleSignedIn);
+    console.log('Google Drive status check:', isGoogleDriveSignedIn());
+    
+    // Check both local state and actual Google Drive status
+    const actualSignedIn = isGoogleDriveSignedIn();
+    if (!actualSignedIn) {
+      console.log('Not actually signed in to Google Drive, skipping folder load');
       return;
     }
     
@@ -40,7 +45,8 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     try {
       const folders = await getDriveFolders();
       console.log('Loaded folders:', folders);
-      setDriveFolders([{ id: "", name: "Root Folder" }, ...folders]);
+      setDriveFolders([{ id: "root", name: "Root Folder" }, ...folders]);
+      console.log('Folders set in state, total:', folders.length + 1);
     } catch (error) {
       console.error('Failed to load Drive folders:', error);
       toast({
@@ -137,10 +143,11 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       const pdfBlob = await generateTicketPDF(ticketData);
       
       // Upload to Google Drive with selected folder
+      const selectedFolderId = ticketData.driveFolderId === "root" ? undefined : ticketData.driveFolderId;
       const driveFileId = await uploadToGoogleDrive(
         pdfBlob, 
         fileName, 
-        ticketData.driveFolderId || undefined
+        selectedFolderId || undefined
       );
       
       // Update ticket with drive file ID
@@ -201,16 +208,32 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   };
 
   const handleGoogleSignIn = async () => {
+    console.log('Starting Google Drive sign-in...');
     try {
       await signInToGoogleDrive();
-      setIsGoogleSignedIn(true);
-      // Load folders after successful sign-in
-      await loadDriveFolders();
-      toast({
-        title: "Success",
-        description: "Successfully signed in to Google Drive!",
-      });
+      console.log('Sign-in completed, checking status...');
+      
+      const signedIn = isGoogleDriveSignedIn();
+      console.log('Google Drive signed in status:', signedIn);
+      setIsGoogleSignedIn(signedIn);
+      
+      if (signedIn) {
+        console.log('Loading folders after sign-in...');
+        await loadDriveFolders();
+        toast({
+          title: "Success",
+          description: "Successfully signed in to Google Drive!",
+        });
+      } else {
+        console.warn('Sign-in appeared to succeed but status check failed');
+        toast({
+          title: "Sign In Issue",
+          description: "Sign-in completed but status verification failed. Try again.",
+          variant: "destructive",
+        });
+      }
     } catch (error) {
+      console.error('Sign-in error:', error);
       toast({
         title: "Sign In Failed",
         description: "Failed to sign in to Google Drive. Please try again.",

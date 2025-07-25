@@ -87,13 +87,16 @@ export async function signInToGoogleDrive(): Promise<void> {
       client_id: clientId,
       scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file',
       callback: (response: any) => {
+        console.log('OAuth callback response:', response);
         if (response.error) {
+          console.error('OAuth error:', response.error);
           reject(new Error(response.error));
           return;
         }
         
         accessToken = response.access_token;
         isSignedIn = true;
+        console.log('OAuth successful, access token received, isSignedIn:', isSignedIn);
         resolve();
       },
     });
