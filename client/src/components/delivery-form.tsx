@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Eye, Save, CloudUpload, LogIn, Plus, Trash2 } from "lucide-react";
+import { ClipboardList, Eye, Save, CloudUpload, LogIn, Plus, Trash2, Folder, ChevronLeft, ChevronRight } from "lucide-react";
 import { insertDeliveryTicketSchema, type InsertDeliveryTicket, type Product } from "@shared/schema";
 import { SignatureCanvas } from "@/components/signature-canvas";
 import { Button } from "@/components/ui/button";
@@ -23,30 +23,30 @@ interface DeliveryFormProps {
 export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   const [signatureData, setSignatureData] = useState<string>("");
   const [isGoogleSignedIn, setIsGoogleSignedIn] = useState(false);
-  const [driveFolders, setDriveFolders] = useState<Array<{id: string, name: string}>>([]);
+  const [driveFolders, setDriveFolders] = useState<Array<{id: string, name: string, hasSubfolders?: boolean}>>([]);
   const [loadingFolders, setLoadingFolders] = useState(false);
+  const [currentFolderId, setCurrentFolderId] = useState<string>("root");
+  const [folderPath, setFolderPath] = useState<Array<{id: string, name: string}>>([{id: "root", name: "My Drive"}]);
+  const [showFolderBrowser, setShowFolderBrowser] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Function to load Google Drive folders
-  const loadDriveFolders = async () => {
-    console.log('loadDriveFolders called, isGoogleSignedIn:', isGoogleSignedIn);
-    console.log('Google Drive status check:', isGoogleDriveSignedIn());
+  // Function to load Google Drive folders for current directory
+  const loadDriveFolders = async (folderId: string = "root") => {
+    console.log('loadDriveFolders called for folder:', folderId);
     
-    // Check both local state and actual Google Drive status
     const actualSignedIn = isGoogleDriveSignedIn();
     if (!actualSignedIn) {
       console.log('Not actually signed in to Google Drive, skipping folder load');
       return;
     }
     
-    console.log('Loading Google Drive folders...');
     setLoadingFolders(true);
     try {
-      const folders = await getDriveFolders();
-      console.log('Loaded folders:', folders);
-      setDriveFolders([{ id: "root", name: "Root Folder" }, ...folders]);
-      console.log('Folders set in state, total:', folders.length + 1);
+      const folders = await getDriveFolders(folderId === "root" ? undefined : folderId);
+      console.log('Loaded folders for', folderId, ':', folders);
+      setDriveFolders(folders);
+      setCurrentFolderId(folderId);
     } catch (error) {
       console.error('Failed to load Drive folders:', error);
       toast({
@@ -57,6 +57,36 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     } finally {
       setLoadingFolders(false);
     }
+  };
+
+  // Navigate into a subfolder
+  const navigateToFolder = async (folderId: string, folderName: string) => {
+    const newPath = [...folderPath, { id: folderId, name: folderName }];
+    setFolderPath(newPath);
+    await loadDriveFolders(folderId);
+  };
+
+  // Navigate back to parent folder
+  const navigateBack = async () => {
+    if (folderPath.length <= 1) return;
+    
+    const newPath = folderPath.slice(0, -1);
+    setFolderPath(newPath);
+    const parentId = newPath[newPath.length - 1].id;
+    await loadDriveFolders(parentId);
+  };
+
+  // Select current folder for upload
+  const selectCurrentFolder = () => {
+    const currentFolder = folderPath[folderPath.length - 1];
+    form.setValue("driveFolderId", currentFolder.id === "root" ? "root" : currentFolder.id);
+    setShowFolderBrowser(false);
+    
+    const folderDisplayName = folderPath.map(f => f.name).join(" > ");
+    toast({
+      title: "Folder Selected",
+      description: `Files will be saved to: ${folderDisplayName}`,
+    });
   };
 
   useEffect(() => {
@@ -521,20 +551,107 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                     <FormLabel className="text-gray-300 text-sm font-medium">
                       Google Drive Folder (optional)
                     </FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="dragon-input w-full">
-                          <SelectValue placeholder={loadingFolders ? "Loading folders..." : "Select folder or leave empty for root"} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {driveFolders.map((folder) => (
-                          <SelectItem key={folder.id} value={folder.id}>
-                            {folder.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="space-y-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full justify-start text-left dragon-input"
+                        onClick={() => {
+                          setShowFolderBrowser(!showFolderBrowser);
+                          if (!showFolderBrowser) {
+                            loadDriveFolders("root");
+                          }
+                        }}
+                      >
+                        <Folder className="mr-2 h-4 w-4" />
+                        {field.value ? 
+                          `Selected: ${field.value === "root" ? "My Drive" : "Custom folder"}` :
+                          "Choose folder..."
+                        }
+                      </Button>
+                      
+                      {/* Folder Browser Modal */}
+                      {showFolderBrowser && (
+                        <Card className="dragon-card border border-gray-600">
+                          <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                              <CardTitle className="text-sm text-gray-300">Browse Folders</CardTitle>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setShowFolderBrowser(false)}
+                              >
+                                ✕
+                              </Button>
+                            </div>
+                            
+                            {/* Breadcrumb */}
+                            <div className="flex items-center space-x-1 text-xs text-gray-400">
+                              {folderPath.map((folder, index) => (
+                                <span key={folder.id} className="flex items-center">
+                                  {index > 0 && <ChevronRight className="h-3 w-3 mx-1" />}
+                                  {folder.name}
+                                </span>
+                              ))}
+                            </div>
+                          </CardHeader>
+                          
+                          <CardContent className="space-y-2 max-h-64 overflow-y-auto">
+                            {/* Back button */}
+                            {folderPath.length > 1 && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="w-full justify-start text-gray-400 hover:text-gray-200"
+                                onClick={navigateBack}
+                                disabled={loadingFolders}
+                              >
+                                <ChevronLeft className="mr-2 h-4 w-4" />
+                                Back
+                              </Button>
+                            )}
+                            
+                            {/* Select current folder */}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="w-full justify-start bg-dragon-green/20 border-dragon-green text-dragon-green hover:bg-dragon-green/30"
+                              onClick={selectCurrentFolder}
+                            >
+                              <Folder className="mr-2 h-4 w-4" />
+                              Select "{folderPath[folderPath.length - 1].name}"
+                            </Button>
+                            
+                            {/* Folder list */}
+                            {loadingFolders ? (
+                              <div className="text-center py-4 text-gray-400">Loading folders...</div>
+                            ) : (
+                              driveFolders.map((folder) => (
+                                <Button
+                                  key={folder.id}
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="w-full justify-start text-gray-300 hover:text-gray-100"
+                                  onClick={() => navigateToFolder(folder.id, folder.name)}
+                                >
+                                  <Folder className="mr-2 h-4 w-4" />
+                                  {folder.name}
+                                  {folder.hasSubfolders && <ChevronRight className="ml-auto h-4 w-4" />}
+                                </Button>
+                              ))
+                            )}
+                            
+                            {!loadingFolders && driveFolders.length === 0 && (
+                              <div className="text-center py-4 text-gray-400">No folders found</div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      )}
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}

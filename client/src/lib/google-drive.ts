@@ -105,16 +105,19 @@ export async function signInToGoogleDrive(): Promise<void> {
   });
 }
 
-// Get user's Google Drive folders
-export async function getDriveFolders(): Promise<Array<{id: string, name: string}>> {
+// Get folders in a specific parent folder (or root if no parent specified)
+export async function getDriveFolders(parentId?: string): Promise<Array<{id: string, name: string, hasSubfolders?: boolean}>> {
   if (!isSignedIn || !accessToken) {
     throw new Error('Not signed in to Google Drive');
   }
 
-  console.log('Fetching Google Drive folders...');
+  console.log('Fetching Google Drive folders for parent:', parentId || 'root');
   try {
+    const parentQuery = parentId ? `'${parentId}' in parents` : "'root' in parents";
+    const query = `mimeType='application/vnd.google-apps.folder' and ${parentQuery} and trashed=false`;
+    
     const response = await fetch(
-      "https://www.googleapis.com/drive/v3/files?q=mimeType='application/vnd.google-apps.folder'&orderBy=name",
+      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=name`,
       {
         headers: {
           'Authorization': `Bearer ${accessToken}`,
@@ -131,20 +134,50 @@ export async function getDriveFolders(): Promise<Array<{id: string, name: string
     }
 
     const result = await response.json();
-    console.log('Drive API response:', result);
+    console.log('Drive API response for parent', parentId, ':', result);
     
     if (!result.files) {
       console.warn('No files array in response:', result);
       return [];
     }
     
-    return result.files.map((folder: any) => ({
-      id: folder.id,
-      name: folder.name
+    // Check each folder to see if it has subfolders
+    const folders = await Promise.all(result.files.map(async (folder: any) => {
+      const hasSubfolders = await checkForSubfolders(folder.id);
+      return {
+        id: folder.id,
+        name: folder.name,
+        hasSubfolders
+      };
     }));
+    
+    return folders;
   } catch (error) {
     console.error('Error fetching Drive folders:', error);
     throw error;
+  }
+}
+
+// Check if a folder has subfolders
+async function checkForSubfolders(folderId: string): Promise<boolean> {
+  try {
+    const query = `mimeType='application/vnd.google-apps.folder' and '${folderId}' in parents and trashed=false`;
+    const response = await fetch(
+      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&pageSize=1`,
+      {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+        },
+      }
+    );
+
+    if (!response.ok) return false;
+    
+    const result = await response.json();
+    return result.files && result.files.length > 0;
+  } catch (error) {
+    console.error('Error checking subfolders:', error);
+    return false;
   }
 }
 
