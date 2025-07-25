@@ -111,6 +111,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 25, 2025
+- **Hierarchical Folder Browser**: Implemented full folder tree navigation for Google Drive integration
+- **Shared Folder Support**: Added complete support for folders shared with user, not just owned folders
+- **Enhanced Folder Organization**: Created separate sections for "My Folders" vs "Shared with Me" with visual distinction
+- **Breadcrumb Navigation**: Added full path display showing exact folder location (My Drive > 2025 > Deliveries)
+- **Custom Ticket Naming**: Successfully tested custom naming feature (e.g., "4809.pdf", "test ticket.pdf")
+- **Deep Folder Navigation**: Confirmed ability to navigate multiple levels deep and upload to nested subfolders
+- **Production Ready**: All Google Drive features tested and working for team deployment
+
 ### July 22, 2025
 - **Multiple Products Feature**: Added support for multiple products per delivery ticket
 - **Product Fields Enhanced**: Each product now includes Quantity, Product Name, Package Type, and Lot Number
