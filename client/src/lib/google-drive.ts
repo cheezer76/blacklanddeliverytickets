@@ -85,7 +85,7 @@ export async function signInToGoogleDrive(): Promise<void> {
     // Use Google OAuth2 for Drive API access
     const tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
-      scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file',
+      scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive',
       callback: (response: any) => {
         console.log('OAuth callback response:', response);
         if (response.error) {
@@ -113,17 +113,26 @@ export async function getDriveFolders(parentId?: string): Promise<Array<{id: str
 
   console.log('Fetching Google Drive folders for parent:', parentId || 'root');
   try {
-    const parentQuery = parentId ? `'${parentId}' in parents` : "'root' in parents";
-    const query = `mimeType='application/vnd.google-apps.folder' and ${parentQuery} and trashed=false`;
+    // For root level, get both owned and shared folders
+    let query: string;
+    let url: string;
     
-    const response = await fetch(
-      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=name`,
-      {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-        },
-      }
-    );
+    if (!parentId) {
+      // Root level: get folders in "My Drive" and "Shared with me"
+      query = `mimeType='application/vnd.google-apps.folder' and trashed=false`;
+      url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=name&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id,name,owners)`;
+    } else {
+      // Subfolder: get folders within the specified parent
+      const parentQuery = `'${parentId}' in parents`;
+      query = `mimeType='application/vnd.google-apps.folder' and ${parentQuery} and trashed=false`;
+      url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=name&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id,name,owners)`;
+    }
+    
+    const response = await fetch(url, {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+      },
+    });
 
     console.log('Drive API response status:', response.status);
 
@@ -141,12 +150,15 @@ export async function getDriveFolders(parentId?: string): Promise<Array<{id: str
       return [];
     }
     
-    // Check each folder to see if it has subfolders
+    // Check each folder to see if it has subfolders and add ownership info
     const folders = await Promise.all(result.files.map(async (folder: any) => {
       const hasSubfolders = await checkForSubfolders(folder.id);
+      const isShared = folder.owners && folder.owners.length > 0 && !folder.owners.some((owner: any) => owner.me);
+      const displayName = isShared ? `${folder.name} (shared)` : folder.name;
+      
       return {
         id: folder.id,
-        name: folder.name,
+        name: displayName,
         hasSubfolders
       };
     }));
@@ -163,7 +175,7 @@ async function checkForSubfolders(folderId: string): Promise<boolean> {
   try {
     const query = `mimeType='application/vnd.google-apps.folder' and '${folderId}' in parents and trashed=false`;
     const response = await fetch(
-      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&pageSize=1`,
+      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&pageSize=1&includeItemsFromAllDrives=true&supportsAllDrives=true`,
       {
         headers: {
           'Authorization': `Bearer ${accessToken}`,
