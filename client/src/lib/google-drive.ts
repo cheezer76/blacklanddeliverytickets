@@ -159,9 +159,18 @@ export async function getDriveFolders(parentId?: string): Promise<Array<{id: str
       return {
         id: folder.id,
         name: displayName,
-        hasSubfolders
+        hasSubfolders,
+        isShared
       };
     }));
+    
+    // Sort folders: own folders first, then shared folders, both alphabetically
+    folders.sort((a, b) => {
+      if (a.isShared !== b.isShared) {
+        return a.isShared ? 1 : -1; // Own folders first
+      }
+      return a.name.localeCompare(b.name);
+    });
     
     return folders;
   } catch (error) {

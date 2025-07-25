@@ -23,7 +23,7 @@ interface DeliveryFormProps {
 export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   const [signatureData, setSignatureData] = useState<string>("");
   const [isGoogleSignedIn, setIsGoogleSignedIn] = useState(false);
-  const [driveFolders, setDriveFolders] = useState<Array<{id: string, name: string, hasSubfolders?: boolean}>>([]);
+  const [driveFolders, setDriveFolders] = useState<Array<{id: string, name: string, hasSubfolders?: boolean, isShared?: boolean}>>([]);
   const [loadingFolders, setLoadingFolders] = useState(false);
   const [currentFolderId, setCurrentFolderId] = useState<string>("root");
   const [folderPath, setFolderPath] = useState<Array<{id: string, name: string}>>([{id: "root", name: "My Drive"}]);
@@ -565,7 +565,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                       >
                         <Folder className="mr-2 h-4 w-4" />
                         {field.value ? 
-                          `Selected: ${field.value === "root" ? "My Drive" : "Custom folder"}` :
+                          `Selected: ${folderPath.map(f => f.name).join(" > ")}` :
                           "Choose folder..."
                         }
                       </Button>
@@ -629,20 +629,49 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                             {loadingFolders ? (
                               <div className="text-center py-4 text-gray-400">Loading folders...</div>
                             ) : (
-                              driveFolders.map((folder) => (
-                                <Button
-                                  key={folder.id}
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  className="w-full justify-start text-gray-300 hover:text-gray-100"
-                                  onClick={() => navigateToFolder(folder.id, folder.name)}
-                                >
-                                  <Folder className="mr-2 h-4 w-4" />
-                                  {folder.name}
-                                  {folder.hasSubfolders && <ChevronRight className="ml-auto h-4 w-4" />}
-                                </Button>
-                              ))
+                              <>
+                                {/* My Folders Section */}
+                                {driveFolders.some(f => !f.isShared) && (
+                                  <>
+                                    <div className="text-xs font-medium text-gray-400 px-2 py-1">My Folders</div>
+                                    {driveFolders.filter(f => !f.isShared).map((folder) => (
+                                      <Button
+                                        key={folder.id}
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="w-full justify-start text-gray-300 hover:text-gray-100"
+                                        onClick={() => navigateToFolder(folder.id, folder.name)}
+                                      >
+                                        <Folder className="mr-2 h-4 w-4" />
+                                        {folder.name}
+                                        {folder.hasSubfolders && <ChevronRight className="ml-auto h-4 w-4" />}
+                                      </Button>
+                                    ))}
+                                  </>
+                                )}
+                                
+                                {/* Shared Folders Section */}
+                                {driveFolders.some(f => f.isShared) && (
+                                  <>
+                                    <div className="text-xs font-medium text-gray-400 px-2 py-1 mt-2">Shared with Me</div>
+                                    {driveFolders.filter(f => f.isShared).map((folder) => (
+                                      <Button
+                                        key={folder.id}
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="w-full justify-start text-gray-300 hover:text-gray-100"
+                                        onClick={() => navigateToFolder(folder.id, folder.name)}
+                                      >
+                                        <Folder className="mr-2 h-4 w-4 text-blue-400" />
+                                        {folder.name.replace(' (shared)', '')}
+                                        {folder.hasSubfolders && <ChevronRight className="ml-auto h-4 w-4" />}
+                                      </Button>
+                                    ))}
+                                  </>
+                                )}
+                              </>
                             )}
                             
                             {!loadingFolders && driveFolders.length === 0 && (
