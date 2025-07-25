@@ -71,6 +71,8 @@ export class MemStorage implements IStorage {
       createdAt,
       uploadedToDrive: false,
       driveFileId: null,
+      customTicketName: insertTicket.customTicketName || null,
+      driveFolderId: insertTicket.driveFolderId || null,
       comments: insertTicket.comments || null,
       signatureData: insertTicket.signatureData || null,
       products: insertTicket.products ? JSON.stringify(insertTicket.products) : null,

@@ -10,9 +10,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { uploadToGoogleDrive, initializeGoogleDriveAuth, signInToGoogleDrive, isGoogleDriveSignedIn } from "@/lib/google-drive";
+import { uploadToGoogleDrive, initializeGoogleDriveAuth, signInToGoogleDrive, isGoogleDriveSignedIn, getDriveFolders } from "@/lib/google-drive";
 import { generateTicketPDF } from "@/lib/pdf-generator";
 
 interface DeliveryFormProps {
@@ -22,13 +23,38 @@ interface DeliveryFormProps {
 export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   const [signatureData, setSignatureData] = useState<string>("");
   const [isGoogleSignedIn, setIsGoogleSignedIn] = useState(false);
+  const [driveFolders, setDriveFolders] = useState<Array<{id: string, name: string}>>([]);
+  const [loadingFolders, setLoadingFolders] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Function to load Google Drive folders
+  const loadDriveFolders = async () => {
+    if (!isGoogleSignedIn) return;
+    
+    setLoadingFolders(true);
+    try {
+      const folders = await getDriveFolders();
+      setDriveFolders([{ id: "", name: "Root Folder" }, ...folders]);
+    } catch (error) {
+      console.error('Failed to load Drive folders:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load Google Drive folders",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingFolders(false);
+    }
+  };
 
   useEffect(() => {
     // Initialize Google Drive auth on component mount
     initializeGoogleDriveAuth().then(() => {
       setIsGoogleSignedIn(isGoogleDriveSignedIn());
+      if (isGoogleDriveSignedIn()) {
+        loadDriveFolders();
+      }
     }).catch((error) => {
       console.log('Google Drive not configured:', error.message);
     });
@@ -37,6 +63,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   const form = useForm<InsertDeliveryTicket>({
     resolver: zodResolver(insertDeliveryTicketSchema),
     defaultValues: {
+      customTicketName: "",
       deliveryDate: new Date().toISOString().split('T')[0],
       shippingFrom: "",
       shippingTo: "",
@@ -47,6 +74,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       comments: "",
       signatureData: "",
       status: "pending",
+      driveFolderId: "",
     },
   });
 
@@ -97,11 +125,18 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       
 
       
-      // Generate PDF
+      // Generate PDF with custom name if provided
+      const fileName = ticketData.customTicketName 
+        ? `${ticketData.customTicketName}.pdf`
+        : `ticket-${ticketData.ticketNumber}.pdf`;
       const pdfBlob = await generateTicketPDF(ticketData);
       
-      // Upload to Google Drive
-      const driveFileId = await uploadToGoogleDrive(pdfBlob, `ticket-${ticketData.ticketNumber}.pdf`);
+      // Upload to Google Drive with selected folder
+      const driveFileId = await uploadToGoogleDrive(
+        pdfBlob, 
+        fileName, 
+        ticketData.driveFolderId || undefined
+      );
       
       // Update ticket with drive file ID
       const response = await apiRequest("POST", `/api/tickets/${ticketId}/upload`, {
@@ -164,6 +199,8 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     try {
       await signInToGoogleDrive();
       setIsGoogleSignedIn(true);
+      // Load folders after successful sign-in
+      await loadDriveFolders();
       toast({
         title: "Success",
         description: "Successfully signed in to Google Drive!",
@@ -235,6 +272,27 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
         
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="p-4 space-y-6">
+            {/* Custom Ticket Name Field */}
+            <FormField
+              control={form.control}
+              name="customTicketName"
+              render={({ field }) => (
+                <FormItem className="input-group relative">
+                  <FormControl>
+                    <Input
+                      className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                      placeholder=" "
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormLabel className="input-label">
+                    Custom Ticket Name (optional)
+                  </FormLabel>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             {/* Date Field */}
             <FormField
               control={form.control}
@@ -424,6 +482,36 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 </div>
               ))}
             </div>
+
+            {/* Google Drive Folder Selection */}
+            {isGoogleSignedIn && (
+              <FormField
+                control={form.control}
+                name="driveFolderId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-gray-300 text-sm font-medium">
+                      Google Drive Folder (optional)
+                    </FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="dragon-input w-full">
+                          <SelectValue placeholder={loadingFolders ? "Loading folders..." : "Select folder or leave empty for root"} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {driveFolders.map((folder) => (
+                          <SelectItem key={folder.id} value={folder.id}>
+                            {folder.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             {/* Comments */}
             <FormField

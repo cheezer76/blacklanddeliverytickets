@@ -102,17 +102,55 @@ export async function signInToGoogleDrive(): Promise<void> {
   });
 }
 
-export async function uploadToGoogleDrive(file: Blob, fileName: string): Promise<string> {
+// Get user's Google Drive folders
+export async function getDriveFolders(): Promise<Array<{id: string, name: string}>> {
+  if (!isSignedIn || !accessToken) {
+    throw new Error('Not signed in to Google Drive');
+  }
+
+  try {
+    const response = await fetch(
+      "https://www.googleapis.com/drive/v3/files?q=mimeType='application/vnd.google-apps.folder'&orderBy=name",
+      {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch folders: ${response.statusText}`);
+    }
+
+    const result = await response.json();
+    return result.files.map((folder: any) => ({
+      id: folder.id,
+      name: folder.name
+    }));
+  } catch (error) {
+    console.error('Error fetching Drive folders:', error);
+    throw new Error('Failed to fetch Google Drive folders');
+  }
+}
+
+export async function uploadToGoogleDrive(file: Blob, fileName: string, folderId?: string): Promise<string> {
   try {
     // Ensure user is signed in
     if (!isSignedIn || !accessToken) {
       await signInToGoogleDrive();
     }
 
-    // Create metadata for the file
+    // Create metadata for the file - use provided folderId or fallback to env variable
+    const parents = [];
+    if (folderId) {
+      parents.push(folderId);
+    } else if (import.meta.env.VITE_GOOGLE_DRIVE_FOLDER_ID) {
+      parents.push(import.meta.env.VITE_GOOGLE_DRIVE_FOLDER_ID);
+    }
+
     const metadata = {
       name: fileName,
-      parents: [import.meta.env.VITE_GOOGLE_DRIVE_FOLDER_ID || undefined].filter(Boolean),
+      parents: parents.length > 0 ? parents : undefined,
     };
 
     // Create multipart form data

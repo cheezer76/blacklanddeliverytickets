@@ -19,6 +19,7 @@ export const users = pgTable("users", {
 export const deliveryTickets = pgTable("delivery_tickets", {
   id: serial("id").primaryKey(),
   ticketNumber: text("ticket_number").notNull().unique(),
+  customTicketName: text("custom_ticket_name"), // New field for custom naming
   deliveryDate: text("delivery_date").notNull(),
   shippingFrom: text("shipping_from").notNull(),
   shippingTo: text("shipping_to").notNull(),
@@ -34,6 +35,7 @@ export const deliveryTickets = pgTable("delivery_tickets", {
   createdAt: text("created_at").notNull(),
   uploadedToDrive: boolean("uploaded_to_drive").default(false),
   driveFileId: text("drive_file_id"),
+  driveFolderId: text("drive_folder_id"), // New field for selected folder
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
@@ -47,7 +49,9 @@ export const insertDeliveryTicketSchema = createInsertSchema(deliveryTickets).om
   createdAt: true,
   uploadedToDrive: true,
   driveFileId: true,
+  driveFolderId: true,
 }).extend({
+  customTicketName: z.string().optional(),
   deliveryDate: z.string().min(1, "Delivery date is required"),
   shippingFrom: z.string().min(1, "Shipping from location is required"),
   shippingTo: z.string().min(1, "Shipping to location is required"),
@@ -58,6 +62,7 @@ export const insertDeliveryTicketSchema = createInsertSchema(deliveryTickets).om
   comments: z.string().optional(),
   signatureData: z.string().optional(),
   status: z.string().default("pending"),
+  driveFolderId: z.string().optional(),
 });
 
 export type Product = z.infer<typeof productSchema>;
