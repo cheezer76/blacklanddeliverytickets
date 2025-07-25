@@ -85,7 +85,7 @@ export async function signInToGoogleDrive(): Promise<void> {
     // Use Google OAuth2 for Drive API access
     const tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
-      scope: 'https://www.googleapis.com/auth/drive.file',
+      scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file',
       callback: (response: any) => {
         if (response.error) {
           reject(new Error(response.error));
@@ -108,6 +108,7 @@ export async function getDriveFolders(): Promise<Array<{id: string, name: string
     throw new Error('Not signed in to Google Drive');
   }
 
+  console.log('Fetching Google Drive folders...');
   try {
     const response = await fetch(
       "https://www.googleapis.com/drive/v3/files?q=mimeType='application/vnd.google-apps.folder'&orderBy=name",
@@ -118,18 +119,29 @@ export async function getDriveFolders(): Promise<Array<{id: string, name: string
       }
     );
 
+    console.log('Drive API response status:', response.status);
+
     if (!response.ok) {
-      throw new Error(`Failed to fetch folders: ${response.statusText}`);
+      const errorText = await response.text();
+      console.error('Drive API error response:', errorText);
+      throw new Error(`Failed to fetch folders: ${response.status} ${response.statusText}`);
     }
 
     const result = await response.json();
+    console.log('Drive API response:', result);
+    
+    if (!result.files) {
+      console.warn('No files array in response:', result);
+      return [];
+    }
+    
     return result.files.map((folder: any) => ({
       id: folder.id,
       name: folder.name
     }));
   } catch (error) {
     console.error('Error fetching Drive folders:', error);
-    throw new Error('Failed to fetch Google Drive folders');
+    throw error;
   }
 }
 

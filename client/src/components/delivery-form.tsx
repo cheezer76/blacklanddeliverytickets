@@ -30,17 +30,22 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
 
   // Function to load Google Drive folders
   const loadDriveFolders = async () => {
-    if (!isGoogleSignedIn) return;
+    if (!isGoogleSignedIn) {
+      console.log('Not signed in, skipping folder load');
+      return;
+    }
     
+    console.log('Loading Google Drive folders...');
     setLoadingFolders(true);
     try {
       const folders = await getDriveFolders();
+      console.log('Loaded folders:', folders);
       setDriveFolders([{ id: "", name: "Root Folder" }, ...folders]);
     } catch (error) {
       console.error('Failed to load Drive folders:', error);
       toast({
         title: "Error",
-        description: "Failed to load Google Drive folders",
+        description: `Failed to load Google Drive folders: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive",
       });
     } finally {
