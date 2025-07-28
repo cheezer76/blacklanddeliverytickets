@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Eye, Save, CloudUpload, LogIn, Plus, Trash2, Folder, ChevronLeft, ChevronRight } from "lucide-react";
+import { ClipboardList, Eye, Save, CloudUpload, LogIn, Plus, Trash2, Folder, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { insertDeliveryTicketSchema, type InsertDeliveryTicket, type Product } from "@shared/schema";
 import { SignatureCanvas } from "@/components/signature-canvas";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { uploadToGoogleDrive, initializeGoogleDriveAuth, signInToGoogleDrive, isGoogleDriveSignedIn, getDriveFolders } from "@/lib/google-drive";
+import { uploadToGoogleDrive, initializeGoogleDriveAuth, signInToGoogleDrive, isGoogleDriveSignedIn, getDriveFolders, signOutGoogleDrive } from "@/lib/google-drive";
 import { generateTicketPDF } from "@/lib/pdf-generator";
 
 interface DeliveryFormProps {
@@ -90,11 +90,13 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   };
 
   useEffect(() => {
-    // Initialize Google Drive auth on component mount
+    // Initialize Google Drive auth on component mount and check for saved auth
     initializeGoogleDriveAuth().then(() => {
-      setIsGoogleSignedIn(isGoogleDriveSignedIn());
-      if (isGoogleDriveSignedIn()) {
-        loadDriveFolders();
+      const signedIn = isGoogleDriveSignedIn();
+      setIsGoogleSignedIn(signedIn);
+      if (signedIn) {
+        console.log('Restored saved Google Drive authentication');
+        loadDriveFolders("root");
       }
     }).catch((error) => {
       console.log('Google Drive not configured:', error.message);
@@ -718,7 +720,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       {/* Google Drive Sign In */}
       {!isGoogleSignedIn && (
         <div className="mt-6 dragon-card rounded-lg p-4">
-          <div className="text-center">
+          <div className="text-center space-y-2">
             <p className="text-gray-400 text-sm mb-3">
               Sign in to Google Drive to enable automatic ticket uploads
             </p>
@@ -729,6 +731,36 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
             >
               <LogIn className="mr-2" size={16} />
               Sign in to Google Drive
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Google Drive Signed In Section */}
+      {isGoogleSignedIn && (
+        <div className="mt-6 dragon-card rounded-lg p-4">
+          <div className="text-center space-y-2">
+            <p className="text-gray-400 text-sm mb-3">
+              ✓ Connected to Google Drive
+            </p>
+            <Button
+              type="button"
+              onClick={() => {
+                signOutGoogleDrive();
+                setIsGoogleSignedIn(false);
+                setDriveFolders([]);
+                setShowFolderBrowser(false);
+                toast({
+                  title: "Signed Out",
+                  description: "Successfully signed out of Google Drive",
+                });
+              }}
+              variant="outline"
+              size="sm"
+              className="w-full text-gray-400 border-gray-600 hover:bg-gray-700"
+            >
+              <LogOut className="mr-2 h-3 w-3" />
+              Sign Out of Google Drive
             </Button>
           </div>
         </div>

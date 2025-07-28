@@ -10,6 +10,38 @@ let isInitialized = false;
 let isSignedIn = false;
 let accessToken = '';
 
+// Check for saved authentication token
+const STORAGE_KEY = 'google_drive_token';
+const TOKEN_EXPIRY_KEY = 'google_drive_token_expiry';
+
+function saveToken(token: string, expiresIn: number) {
+  const expiryTime = Date.now() + (expiresIn * 1000);
+  localStorage.setItem(STORAGE_KEY, token);
+  localStorage.setItem(TOKEN_EXPIRY_KEY, expiryTime.toString());
+}
+
+function loadSavedToken(): string | null {
+  const token = localStorage.getItem(STORAGE_KEY);
+  const expiry = localStorage.getItem(TOKEN_EXPIRY_KEY);
+  
+  if (!token || !expiry) return null;
+  
+  const expiryTime = parseInt(expiry);
+  if (Date.now() >= expiryTime) {
+    // Token expired, clear it
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(TOKEN_EXPIRY_KEY);
+    return null;
+  }
+  
+  return token;
+}
+
+function clearSavedToken() {
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(TOKEN_EXPIRY_KEY);
+}
+
 // Load Google Identity Services script
 const loadGoogleIdentityServices = (): Promise<void> => {
   return new Promise((resolve, reject) => {
@@ -66,6 +98,14 @@ export async function initializeGoogleDriveAuth(): Promise<void> {
       client_id: clientId,
     });
 
+    // Check for saved token
+    const savedToken = loadSavedToken();
+    if (savedToken) {
+      accessToken = savedToken;
+      isSignedIn = true;
+      console.log('Restored saved Google Drive authentication');
+    }
+
     isInitialized = true;
     
   } catch (error) {
@@ -96,7 +136,12 @@ export async function signInToGoogleDrive(): Promise<void> {
         
         accessToken = response.access_token;
         isSignedIn = true;
-        console.log('OAuth successful, access token received, isSignedIn:', isSignedIn);
+        
+        // Save token for persistence
+        const expiresIn = response.expires_in || 3600; // Default to 1 hour
+        saveToken(accessToken, expiresIn);
+        
+        console.log('OAuth successful, access token received and saved, isSignedIn:', isSignedIn);
         resolve();
       },
     });
@@ -252,5 +297,22 @@ export async function uploadToGoogleDrive(file: Blob, fileName: string, folderId
 }
 
 export function isGoogleDriveSignedIn(): boolean {
-  return isSignedIn && isInitialized && !!accessToken;
+  // Check if we have a valid token (either in memory or saved)
+  if (!isSignedIn || !accessToken) {
+    const savedToken = loadSavedToken();
+    if (savedToken) {
+      accessToken = savedToken;
+      isSignedIn = true;
+      return true;
+    }
+    return false;
+  }
+  return isInitialized && true;
+}
+
+export function signOutGoogleDrive(): void {
+  isSignedIn = false;
+  accessToken = '';
+  clearSavedToken();
+  console.log('Signed out of Google Drive');
 }
