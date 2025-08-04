@@ -320,7 +320,15 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       return;
     }
 
-    // First create the ticket
+    // If we already have a saved ticket, just upload it
+    let ticketId = createTicketMutation.data?.id;
+    
+    if (ticketId) {
+      uploadMutation.mutate(ticketId);
+      return;
+    }
+
+    // Otherwise create the ticket first, then upload
     const ticketData = { 
       ...formData, 
       signatureData, 
@@ -330,13 +338,13 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       productName: formData.products[0]?.productName || "",
       lotNumber: formData.products[0]?.lotNumber || "",
     };
+    
     try {
       const response = await apiRequest("POST", "/api/tickets", ticketData);
       const ticket = await response.json();
-      
-      // Then upload to Google Drive
       uploadMutation.mutate(ticket.id);
     } catch (error) {
+      console.error('Failed to create ticket:', error);
       toast({
         title: "Error",
         description: "Failed to create ticket before upload. Please try again.",
@@ -345,23 +353,46 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     }
   };
 
-  const handleSendSMS = () => {
-    const lastTicketId = createTicketMutation.data?.id;
-    if (lastTicketId && smsPhoneNumber.trim()) {
-      smsMutation.mutate({ ticketId: lastTicketId, phoneNumber: smsPhoneNumber.trim() });
-    } else if (!lastTicketId) {
-      toast({
-        title: "No Ticket",
-        description: "Please save the ticket first before sending via SMS.",
-        variant: "destructive",
-      });
-    } else {
+  const handleSendSMS = async () => {
+    if (!smsPhoneNumber.trim()) {
       toast({
         title: "Phone Number Required",
         description: "Please enter a phone number.",
         variant: "destructive",
       });
+      return;
     }
+
+    // If we don't have a saved ticket, create one first
+    let ticketId = createTicketMutation.data?.id;
+    
+    if (!ticketId) {
+      const formData = form.getValues();
+      const ticketData = { 
+        ...formData, 
+        signatureData, 
+        status: "draft" as const,
+        // Use first product for backward compatibility fields
+        quantity: formData.products[0]?.quantity || 1,
+        productName: formData.products[0]?.productName || "",
+        lotNumber: formData.products[0]?.lotNumber || "",
+      };
+      
+      try {
+        const response = await apiRequest("POST", "/api/tickets", ticketData);
+        const ticket = await response.json();
+        ticketId = ticket.id;
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to save ticket before sending SMS. Please try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    smsMutation.mutate({ ticketId, phoneNumber: smsPhoneNumber.trim() });
   };
 
   return (
@@ -848,7 +879,6 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
             type="button" 
             className="bg-dragon-orange hover:bg-dragon-orange/90 text-white px-3 py-3 text-sm"
             onClick={() => setShowSMSDialog(true)}
-            disabled={!createTicketMutation.data?.id}
           >
             <MessageSquare className="mr-1" size={14} />
             Text Ticket
