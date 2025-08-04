@@ -68,3 +68,20 @@ ${ticketData.comments ? `\nNotes: ${ticketData.comments}` : ''}
 
 Thank you for choosing Angry Dragon Deliveries!`;
 }
+
+export function formatPDFLinkSMS(ticketData: any, pdfLink: string): string {
+  return `🐉 Angry Dragon Delivery Ticket
+
+Ticket #: ${ticketData.ticketNumber}
+Date: ${new Date(ticketData.deliveryDate).toLocaleDateString()}
+
+Your delivery ticket is ready!
+
+📄 View/Download PDF: ${pdfLink}
+
+From: ${ticketData.shippingFrom}
+To: ${ticketData.shippingTo}
+Status: ${ticketData.status}
+
+Thank you for choosing Angry Dragon Deliveries!`;
+}

@@ -163,6 +163,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Send PDF link via SMS
+  app.post("/api/tickets/:id/sms-pdf", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ticket ID" });
+      }
+
+      const { phoneNumber, pdfLink } = req.body;
+      if (!phoneNumber) {
+        return res.status(400).json({ message: "Phone number is required" });
+      }
+      if (!pdfLink) {
+        return res.status(400).json({ message: "PDF link is required" });
+      }
+
+      // Validate phone number format (basic validation)
+      const phoneRegex = /^\+?[\d\s\-\(\)]+$/;
+      if (!phoneRegex.test(phoneNumber)) {
+        return res.status(400).json({ message: "Invalid phone number format" });
+      }
+
+      const ticket = await storage.getDeliveryTicket(id);
+      if (!ticket) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+
+      const smsMessage = formatPDFLinkSMS(ticket, pdfLink);
+      const success = await sendSMS({
+        to: phoneNumber,
+        message: smsMessage
+      });
+
+      if (!success) {
+        return res.status(500).json({ message: "Failed to send SMS" });
+      }
+
+      res.json({ message: "PDF link SMS sent successfully" });
+    } catch (error) {
+      console.error('PDF SMS endpoint error:', error);
+      res.status(500).json({ message: "Failed to send PDF SMS" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

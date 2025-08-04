@@ -316,3 +316,36 @@ export function signOutGoogleDrive(): void {
   clearSavedToken();
   console.log('Signed out of Google Drive');
 }
+
+// Make a Google Drive file shareable and return the public link
+export async function makeFileShareable(fileId: string): Promise<string> {
+  try {
+    if (!isSignedIn || !accessToken) {
+      throw new Error('Not signed in to Google Drive');
+    }
+
+    // Create a permission to make the file public
+    const permissionResponse = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/permissions`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        role: 'reader',
+        type: 'anyone'
+      })
+    });
+
+    if (!permissionResponse.ok) {
+      throw new Error(`Failed to make file shareable: ${permissionResponse.statusText}`);
+    }
+
+    // Return the shareable link
+    return `https://drive.google.com/file/d/${fileId}/view`;
+    
+  } catch (error) {
+    console.error('Error making file shareable:', error);
+    throw new Error('Failed to make file shareable');
+  }
+}
