@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertDeliveryTicketSchema, type DeliveryTicket } from "@shared/schema";
+import { sendSMS, formatTicketSMS } from "./sms-service";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -118,6 +119,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(ticket);
     } catch (error) {
       res.status(500).json({ message: "Failed to update upload status" });
+    }
+  });
+
+  // Send ticket via SMS
+  app.post("/api/tickets/:id/sms", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ticket ID" });
+      }
+
+      const { phoneNumber } = req.body;
+      if (!phoneNumber) {
+        return res.status(400).json({ message: "Phone number is required" });
+      }
+
+      // Validate phone number format (basic validation)
+      const phoneRegex = /^\+?[\d\s\-\(\)]+$/;
+      if (!phoneRegex.test(phoneNumber)) {
+        return res.status(400).json({ message: "Invalid phone number format" });
+      }
+
+      const ticket = await storage.getDeliveryTicket(id);
+      if (!ticket) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+
+      const smsMessage = formatTicketSMS(ticket);
+      const success = await sendSMS({
+        to: phoneNumber,
+        message: smsMessage
+      });
+
+      if (!success) {
+        return res.status(500).json({ message: "Failed to send SMS" });
+      }
+
+      res.json({ message: "SMS sent successfully" });
+    } catch (error) {
+      console.error('SMS endpoint error:', error);
+      res.status(500).json({ message: "Failed to send SMS" });
     }
   });
 

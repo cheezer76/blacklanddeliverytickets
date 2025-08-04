@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Eye, Save, CloudUpload, LogIn, Plus, Trash2, Folder, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { ClipboardList, Eye, Save, CloudUpload, LogIn, Plus, Trash2, Folder, ChevronLeft, ChevronRight, LogOut, MessageSquare } from "lucide-react";
 import { insertDeliveryTicketSchema, type InsertDeliveryTicket, type Product } from "@shared/schema";
 import { SignatureCanvas } from "@/components/signature-canvas";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,8 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   const [currentFolderId, setCurrentFolderId] = useState<string>("root");
   const [folderPath, setFolderPath] = useState<Array<{id: string, name: string}>>([{id: "root", name: "My Drive"}]);
   const [showFolderBrowser, setShowFolderBrowser] = useState(false);
+  const [showSMSDialog, setShowSMSDialog] = useState(false);
+  const [smsPhoneNumber, setSmsPhoneNumber] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -205,6 +207,30 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     },
   });
 
+  const smsMutation = useMutation({
+    mutationFn: async ({ ticketId, phoneNumber }: { ticketId: number, phoneNumber: string }) => {
+      const response = await apiRequest("POST", `/api/tickets/${ticketId}/sms`, {
+        phoneNumber: phoneNumber,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "SMS Sent",
+        description: "Ticket details sent via text message successfully!",
+      });
+      setShowSMSDialog(false);
+      setSmsPhoneNumber("");
+    },
+    onError: (error) => {
+      toast({
+        title: "SMS Error",
+        description: "Failed to send text message. Please check the phone number and try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = async (data: InsertDeliveryTicket) => {
     if (!signatureData) {
       toast({
@@ -314,6 +340,25 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       toast({
         title: "Error",
         description: "Failed to create ticket before upload. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSendSMS = () => {
+    const lastTicketId = createTicketMutation.data?.id;
+    if (lastTicketId && smsPhoneNumber.trim()) {
+      smsMutation.mutate({ ticketId: lastTicketId, phoneNumber: smsPhoneNumber.trim() });
+    } else if (!lastTicketId) {
+      toast({
+        title: "No Ticket",
+        description: "Please save the ticket first before sending via SMS.",
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: "Phone Number Required",
+        description: "Please enter a phone number.",
         variant: "destructive",
       });
     }
@@ -777,29 +822,89 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
           Preview Ticket
         </Button>
         
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-2">
           <Button 
             type="button" 
             variant="secondary"
-            className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-3"
+            className="bg-gray-600 hover:bg-gray-700 text-white px-3 py-3 text-sm"
             onClick={handleSaveDraft}
             disabled={createTicketMutation.isPending}
           >
-            <Save className="mr-2" size={16} />
+            <Save className="mr-1" size={14} />
             {createTicketMutation.isPending ? "Saving..." : "Save Draft"}
           </Button>
           
           <Button 
             type="button" 
-            className={`px-4 py-3 ${isGoogleSignedIn ? 'btn-dragon-secondary' : 'bg-gray-500 hover:bg-gray-600 text-white cursor-not-allowed'}`}
+            className={`px-3 py-3 text-sm ${isGoogleSignedIn ? 'btn-dragon-secondary' : 'bg-gray-500 hover:bg-gray-600 text-white cursor-not-allowed'}`}
             onClick={handleUploadToDrive}
             disabled={uploadMutation.isPending || !isGoogleSignedIn}
           >
-            <CloudUpload className="mr-2" size={16} />
-            {uploadMutation.isPending ? "Uploading..." : isGoogleSignedIn ? "Upload to Drive" : "Drive Sign In Required"}
+            <CloudUpload className="mr-1" size={14} />
+            {uploadMutation.isPending ? "Uploading..." : isGoogleSignedIn ? "Upload" : "Drive Required"}
+          </Button>
+
+          <Button 
+            type="button" 
+            className="bg-dragon-orange hover:bg-dragon-orange/90 text-white px-3 py-3 text-sm"
+            onClick={() => setShowSMSDialog(true)}
+            disabled={!createTicketMutation.data?.id}
+          >
+            <MessageSquare className="mr-1" size={14} />
+            Text Ticket
           </Button>
         </div>
       </div>
+
+      {/* SMS Dialog */}
+      {showSMSDialog && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 border border-gray-600 rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 className="text-lg font-bold text-white mb-4">Send Ticket via SMS</h3>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Phone Number
+                </label>
+                <Input
+                  type="tel"
+                  placeholder="(555) 123-4567 or +1-555-123-4567"
+                  value={smsPhoneNumber}
+                  onChange={(e) => setSmsPhoneNumber(e.target.value)}
+                  className="dragon-input w-full"
+                />
+                <p className="text-xs text-gray-400 mt-1">
+                  Include country code for international numbers
+                </p>
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1 border-gray-600 text-gray-300 hover:bg-gray-700"
+                  onClick={() => {
+                    setShowSMSDialog(false);
+                    setSmsPhoneNumber("");
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  className="flex-1 bg-dragon-orange hover:bg-dragon-orange/90 text-white"
+                  onClick={handleSendSMS}
+                  disabled={smsMutation.isPending || !smsPhoneNumber.trim()}
+                >
+                  <MessageSquare className="mr-2" size={16} />
+                  {smsMutation.isPending ? "Sending..." : "Send SMS"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
