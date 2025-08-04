@@ -29,7 +29,9 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   const [folderPath, setFolderPath] = useState<Array<{id: string, name: string}>>([{id: "root", name: "My Drive"}]);
   const [showFolderBrowser, setShowFolderBrowser] = useState(false);
   const [showSMSDialog, setShowSMSDialog] = useState(false);
+  const [showMMSDialog, setShowMMSDialog] = useState(false);
   const [smsPhoneNumber, setSmsPhoneNumber] = useState("");
+  const [mmsPhoneNumber, setMmsPhoneNumber] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -231,6 +233,31 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     },
   });
 
+  const mmsMutation = useMutation({
+    mutationFn: async ({ ticketId, phoneNumber, pdfData }: { ticketId: number, phoneNumber: string, pdfData: string }) => {
+      const response = await apiRequest("POST", `/api/tickets/${ticketId}/mms`, {
+        phoneNumber: phoneNumber,
+        pdfData: pdfData,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "MMS Sent",
+        description: "PDF ticket sent successfully via multimedia message!",
+      });
+      setShowMMSDialog(false);
+      setMmsPhoneNumber("");
+    },
+    onError: (error) => {
+      toast({
+        title: "MMS Error",
+        description: "Failed to send PDF. Please check the phone number and try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = async (data: InsertDeliveryTicket) => {
     if (!signatureData) {
       toast({
@@ -393,6 +420,90 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     }
 
     smsMutation.mutate({ ticketId, phoneNumber: smsPhoneNumber.trim() });
+  };
+
+  const handleSendMMS = async () => {
+    if (!mmsPhoneNumber.trim()) {
+      toast({
+        title: "Phone Number Required",
+        description: "Please enter a phone number.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!signatureData) {
+      toast({
+        title: "Signature Required",
+        description: "Please capture customer signature before sending PDF.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Generate PDF for MMS
+    const formData = form.getValues();
+    // Create a mock ticket object with required fields for PDF generation
+    const ticketData = { 
+      ...formData, 
+      signatureData,
+      id: 0, // temporary ID for PDF generation
+      ticketNumber: formData.customTicketName || `ADD-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      uploadedToDrive: false,
+      driveFileId: null,
+    };
+    
+    try {
+      const pdfBlob = await generateTicketPDF(ticketData);
+      const reader = new FileReader();
+      
+      reader.onload = async () => {
+        const pdfData = reader.result as string;
+        
+        // If we don't have a saved ticket, create one first
+        let ticketId = createTicketMutation.data?.id;
+        
+        if (!ticketId) {
+          const ticketToSave = { 
+            ...formData, 
+            signatureData, 
+            status: "draft" as const,
+            // Use first product for backward compatibility fields
+            quantity: formData.products[0]?.quantity || 1,
+            productName: formData.products[0]?.productName || "",
+            lotNumber: formData.products[0]?.lotNumber || "",
+          };
+          
+          try {
+            const response = await apiRequest("POST", "/api/tickets", ticketToSave);
+            const ticket = await response.json();
+            ticketId = ticket.id;
+          } catch (error) {
+            toast({
+              title: "Error",
+              description: "Failed to save ticket before sending MMS. Please try again.",
+              variant: "destructive",
+            });
+            return;
+          }
+        }
+
+        mmsMutation.mutate({ 
+          ticketId, 
+          phoneNumber: mmsPhoneNumber.trim(), 
+          pdfData 
+        });
+      };
+      
+      reader.readAsDataURL(pdfBlob);
+    } catch (error) {
+      toast({
+        title: "PDF Generation Error",
+        description: "Failed to generate PDF for MMS. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -853,7 +964,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
           Preview Ticket
         </Button>
         
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2 mb-2">
           <Button 
             type="button" 
             variant="secondary"
@@ -874,7 +985,9 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
             <CloudUpload className="mr-1" size={14} />
             {uploadMutation.isPending ? "Uploading..." : isGoogleSignedIn ? "Upload" : "Drive Required"}
           </Button>
+        </div>
 
+        <div className="grid grid-cols-2 gap-2">
           <Button 
             type="button" 
             className="bg-dragon-orange hover:bg-dragon-orange/90 text-white px-3 py-3 text-sm"
@@ -882,6 +995,15 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
           >
             <MessageSquare className="mr-1" size={14} />
             Text Ticket
+          </Button>
+
+          <Button 
+            type="button" 
+            className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-3 text-sm"
+            onClick={() => setShowMMSDialog(true)}
+          >
+            <CloudUpload className="mr-1" size={14} />
+            Send PDF
           </Button>
         </div>
       </div>
@@ -929,6 +1051,62 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 >
                   <MessageSquare className="mr-2" size={16} />
                   {smsMutation.isPending ? "Sending..." : "Send SMS"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MMS Dialog */}
+      {showMMSDialog && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 border border-gray-600 rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 className="text-lg font-bold text-white mb-4">Send PDF via MMS</h3>
+            
+            <div className="space-y-4">
+              <div className="bg-purple-900/20 border border-purple-600 rounded-lg p-3 mb-4">
+                <p className="text-purple-300 text-sm">
+                  📱 MMS sends the complete PDF ticket as an attachment that customers can view and save on their phone.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Phone Number
+                </label>
+                <Input
+                  type="tel"
+                  placeholder="(555) 123-4567 or +1-555-123-4567"
+                  value={mmsPhoneNumber}
+                  onChange={(e) => setMmsPhoneNumber(e.target.value)}
+                  className="dragon-input w-full"
+                />
+                <p className="text-xs text-gray-400 mt-1">
+                  Must include country code for MMS delivery
+                </p>
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1 border-gray-600 text-gray-300 hover:bg-gray-700"
+                  onClick={() => {
+                    setShowMMSDialog(false);
+                    setMmsPhoneNumber("");
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
+                  onClick={handleSendMMS}
+                  disabled={mmsMutation.isPending || !mmsPhoneNumber.trim()}
+                >
+                  <CloudUpload className="mr-2" size={16} />
+                  {mmsMutation.isPending ? "Sending..." : "Send PDF"}
                 </Button>
               </div>
             </div>

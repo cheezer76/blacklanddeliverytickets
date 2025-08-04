@@ -27,6 +27,29 @@ export async function sendSMS(params: SMSParams): Promise<boolean> {
   }
 }
 
+interface MMSParams {
+  to: string;
+  message: string;
+  mediaUrl: string;
+}
+
+export async function sendMMS(params: MMSParams): Promise<boolean> {
+  try {
+    const message = await client.messages.create({
+      body: params.message,
+      mediaUrl: [params.mediaUrl], // Array format required for MMS
+      from: process.env.TWILIO_PHONE_NUMBER,
+      to: params.to
+    });
+    
+    console.log('MMS sent successfully:', message.sid);
+    return true;
+  } catch (error) {
+    console.error('Twilio MMS error:', error);
+    return false;
+  }
+}
+
 export function formatTicketSMS(ticketData: any): string {
   let products: string;
   
@@ -78,6 +101,21 @@ Date: ${new Date(ticketData.deliveryDate).toLocaleDateString()}
 Your delivery ticket is ready!
 
 📄 View/Download PDF: ${pdfLink}
+
+From: ${ticketData.shippingFrom}
+To: ${ticketData.shippingTo}
+Status: ${ticketData.status}
+
+Thank you for choosing Angry Dragon Deliveries!`;
+}
+
+export function formatMMSMessage(ticketData: any): string {
+  return `🐉 Angry Dragon Delivery Ticket
+
+Ticket #: ${ticketData.ticketNumber}
+Date: ${new Date(ticketData.deliveryDate).toLocaleDateString()}
+
+📄 PDF Attachment: Complete delivery ticket with signature
 
 From: ${ticketData.shippingFrom}
 To: ${ticketData.shippingTo}

@@ -2,7 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertDeliveryTicketSchema, type DeliveryTicket } from "@shared/schema";
-import { sendSMS, formatTicketSMS } from "./sms-service";
+import { sendSMS, sendMMS, formatTicketSMS, formatPDFLinkSMS, formatMMSMessage } from "./sms-service";
+import fs from 'fs';
+import path from 'path';
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -204,6 +206,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('PDF SMS endpoint error:', error);
       res.status(500).json({ message: "Failed to send PDF SMS" });
+    }
+  });
+
+  // Temporary PDF storage for MMS
+  const tempPDFs = new Map<string, Buffer>();
+
+  // Store PDF temporarily for MMS access
+  app.post("/api/store-pdf", async (req, res) => {
+    try {
+      const { fileName, pdfData } = req.body;
+      if (!fileName || !pdfData) {
+        return res.status(400).json({ message: "fileName and pdfData are required" });
+      }
+
+      // Generate unique ID for the PDF
+      const pdfId = Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9);
+      
+      // Convert base64 to buffer and store temporarily
+      const pdfBuffer = Buffer.from(pdfData.split(',')[1], 'base64');
+      tempPDFs.set(pdfId, pdfBuffer);
+      
+      // Clean up after 10 minutes
+      setTimeout(() => {
+        tempPDFs.delete(pdfId);
+      }, 10 * 60 * 1000);
+
+      // Return public URL for Twilio to access
+      const publicUrl = `${req.protocol}://${req.get('host')}/api/temp-pdf/${pdfId}`;
+      res.json({ url: publicUrl, pdfId });
+    } catch (error) {
+      console.error('Store PDF error:', error);
+      res.status(500).json({ message: "Failed to store PDF" });
+    }
+  });
+
+  // Serve temporary PDFs for MMS
+  app.get("/api/temp-pdf/:pdfId", (req, res) => {
+    try {
+      const { pdfId } = req.params;
+      const pdfBuffer = tempPDFs.get(pdfId);
+      
+      if (!pdfBuffer) {
+        return res.status(404).json({ message: "PDF not found or expired" });
+      }
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="ticket-${pdfId}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error('Serve PDF error:', error);
+      res.status(500).json({ message: "Failed to serve PDF" });
+    }
+  });
+
+  // Send PDF via MMS
+  app.post("/api/tickets/:id/mms", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ticket ID" });
+      }
+
+      const { phoneNumber, pdfData } = req.body;
+      if (!phoneNumber) {
+        return res.status(400).json({ message: "Phone number is required" });
+      }
+      if (!pdfData) {
+        return res.status(400).json({ message: "PDF data is required" });
+      }
+
+      // Validate phone number format
+      const phoneRegex = /^\+?[\d\s\-\(\)]+$/;
+      if (!phoneRegex.test(phoneNumber)) {
+        return res.status(400).json({ message: "Invalid phone number format" });
+      }
+
+      const ticket = await storage.getDeliveryTicket(id);
+      if (!ticket) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+
+      // Store PDF temporarily
+      const pdfId = Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9);
+      const pdfBuffer = Buffer.from(pdfData.split(',')[1], 'base64');
+      
+      // Check PDF size (500KB limit for best compatibility)
+      if (pdfBuffer.length > 500 * 1024) {
+        return res.status(400).json({ message: "PDF too large. Please keep under 500KB for MMS compatibility." });
+      }
+      
+      tempPDFs.set(pdfId, pdfBuffer);
+      
+      // Clean up after 1 hour
+      setTimeout(() => {
+        tempPDFs.delete(pdfId);
+      }, 60 * 60 * 1000);
+
+      // Create public URL for Twilio
+      const publicUrl = `${req.protocol}://${req.get('host')}/api/temp-pdf/${pdfId}`;
+      
+      const mmsMessage = formatMMSMessage(ticket);
+      const success = await sendMMS({
+        to: phoneNumber,
+        message: mmsMessage,
+        mediaUrl: publicUrl
+      });
+
+      if (!success) {
+        tempPDFs.delete(pdfId); // Clean up on failure
+        return res.status(500).json({ message: "Failed to send MMS" });
+      }
+
+      res.json({ message: "MMS sent successfully with PDF attachment" });
+    } catch (error) {
+      console.error('MMS endpoint error:', error);
+      res.status(500).json({ message: "Failed to send MMS" });
     }
   });
 
