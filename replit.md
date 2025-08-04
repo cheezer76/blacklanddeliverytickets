@@ -111,6 +111,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### August 4, 2025
+- **SMS Text Messaging**: Added complete SMS functionality using Twilio integration
+- **Text Ticket Button**: Added orange "Text Ticket" button that automatically saves tickets before sending SMS
+- **Professional SMS Format**: SMS messages include ticket number, date, shipping details, product list, and Angry Dragon branding
+- **Smart Ticket Creation**: Both SMS and Google Drive upload now automatically create tickets if not already saved
+- **Error Handling**: Fixed JSON parsing issues for products field and added proper Twilio error reporting
+- **Mobile-First SMS Dialog**: Clean popup interface for entering phone numbers with format examples
+- **Production Ready**: SMS feature tested and working with real Twilio credentials
+
 ### July 25, 2025
 - **Hierarchical Folder Browser**: Implemented full folder tree navigation for Google Drive integration
 - **Shared Folder Support**: Added complete support for folders shared with user, not just owned folders
