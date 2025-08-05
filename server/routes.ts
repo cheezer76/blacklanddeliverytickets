@@ -276,11 +276,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "PDF data is required" });
       }
 
-      // Validate phone number format - must include country code for MMS
-      const phoneRegex = /^\+\d{1,15}$/;
-      if (!phoneRegex.test(phoneNumber.replace(/[\s\-\(\)]/g, ''))) {
+      // Clean and validate phone number format
+      let cleanedPhone = phoneNumber.replace(/[\s\-\(\)\.]/g, '');
+      
+      // If it doesn't start with +1, add it (assume US number)
+      if (!cleanedPhone.startsWith('+1')) {
+        if (cleanedPhone.startsWith('1') && cleanedPhone.length === 11) {
+          cleanedPhone = '+' + cleanedPhone;
+        } else if (cleanedPhone.length === 10) {
+          cleanedPhone = '+1' + cleanedPhone;
+        } else {
+          return res.status(400).json({ 
+            message: "Invalid phone number format. Please enter 10-digit US number." 
+          });
+        }
+      }
+      
+      // Final validation - should be +1 followed by 10 digits
+      const phoneRegex = /^\+1\d{10}$/;
+      if (!phoneRegex.test(cleanedPhone)) {
         return res.status(400).json({ 
-          message: "Invalid phone number format. Must include country code (e.g., +12345678901)" 
+          message: "Invalid phone number format. Please enter 10-digit US number." 
         });
       }
 
@@ -310,7 +326,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const mmsMessage = formatMMSMessage(ticket);
       const success = await sendMMS({
-        to: phoneNumber,
+        to: cleanedPhone,
         message: mmsMessage,
         mediaUrl: publicUrl
       });
