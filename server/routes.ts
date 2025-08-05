@@ -276,10 +276,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "PDF data is required" });
       }
 
-      // Validate phone number format
-      const phoneRegex = /^\+?[\d\s\-\(\)]+$/;
-      if (!phoneRegex.test(phoneNumber)) {
-        return res.status(400).json({ message: "Invalid phone number format" });
+      // Validate phone number format - must include country code for MMS
+      const phoneRegex = /^\+\d{1,15}$/;
+      if (!phoneRegex.test(phoneNumber.replace(/[\s\-\(\)]/g, ''))) {
+        return res.status(400).json({ 
+          message: "Invalid phone number format. Must include country code (e.g., +12345678901)" 
+        });
       }
 
       const ticket = await storage.getDeliveryTicket(id);

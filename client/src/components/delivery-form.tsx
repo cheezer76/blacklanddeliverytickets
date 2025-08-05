@@ -1077,13 +1077,13 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 </label>
                 <Input
                   type="tel"
-                  placeholder="(555) 123-4567 or +1-555-123-4567"
+                  placeholder="+12345678901 or +1-234-567-8901"
                   value={mmsPhoneNumber}
                   onChange={(e) => setMmsPhoneNumber(e.target.value)}
                   className="dragon-input w-full"
                 />
                 <p className="text-xs text-gray-400 mt-1">
-                  Must include country code for MMS delivery
+                  Format: +1XXXXXXXXXX (must include country code +1 for US numbers)
                 </p>
               </div>
 
