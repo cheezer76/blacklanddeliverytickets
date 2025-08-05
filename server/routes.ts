@@ -277,7 +277,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Clean and validate phone number format
+      console.log('Original phone number:', phoneNumber);
       let cleanedPhone = phoneNumber.replace(/[\s\-\(\)\.]/g, '');
+      console.log('Cleaned phone number:', cleanedPhone);
       
       // If it doesn't start with +1, add it (assume US number)
       if (!cleanedPhone.startsWith('+1')) {
@@ -286,17 +288,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else if (cleanedPhone.length === 10) {
           cleanedPhone = '+1' + cleanedPhone;
         } else {
+          console.log('Phone validation failed - length:', cleanedPhone.length);
           return res.status(400).json({ 
-            message: "Invalid phone number format. Please enter 10-digit US number." 
+            message: `Invalid phone number format. Got "${cleanedPhone}" (length: ${cleanedPhone.length}). Please enter 10-digit US number.` 
           });
         }
       }
       
+      console.log('Final formatted phone:', cleanedPhone);
+      
       // Final validation - should be +1 followed by 10 digits
       const phoneRegex = /^\+1\d{10}$/;
       if (!phoneRegex.test(cleanedPhone)) {
+        console.log('Phone regex validation failed for:', cleanedPhone);
         return res.status(400).json({ 
-          message: "Invalid phone number format. Please enter 10-digit US number." 
+          message: `Invalid phone number format. Final format "${cleanedPhone}" failed validation. Please enter 10-digit US number.` 
         });
       }
 
