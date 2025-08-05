@@ -64,23 +64,14 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     yPosition += 15;
   };
   
-  // Add logo at the top with compression
-  try {
-    const logoHeight = 25; // Reduced size
-    const logoWidth = 50; // Reduced size
-    const logoX = (pageWidth - logoWidth) / 2;
-    
-    // Add logo with compression options
-    pdf.addImage(logoPath, 'JPEG', logoX, yPosition, logoWidth, logoHeight, undefined, 'MEDIUM');
-    yPosition += logoHeight + 8;
-  } catch (error) {
-    // If logo fails to load, add text header instead
-    pdf.setFontSize(20); // Reduced font size
-    pdf.setFont('helvetica', 'bold');
-    pdf.setTextColor('#2D7D32');
-    pdf.text('ANGRY DRAGON DELIVERY', pageWidth / 2, yPosition, { align: 'center' });
-    yPosition += 20;
-  }
+  // Use text header instead of logo to reduce file size
+  pdf.setFontSize(18);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor('#2D7D32'); // Dragon green
+  const headerText = 'ANGRY DRAGON DELIVERY';
+  const headerWidth = pdf.getTextWidth(headerText);
+  pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
+  yPosition += 20;
   
   pdf.setFontSize(16);
   pdf.setTextColor('#FF6F00');
@@ -166,27 +157,23 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   pdf.text('Customer Signature:', margin, yPosition);
   yPosition += 10;
   
-  // Signature box
-  const signatureBoxHeight = 50; // Reduced height slightly
+  // Signature box (simplified)
+  const signatureBoxHeight = 40; // Smaller height
   pdf.setDrawColor('#CCCCCC');
-  pdf.rect(margin, yPosition, pageWidth - 2 * margin, signatureBoxHeight);
+  pdf.rect(margin, yPosition, 100, signatureBoxHeight);
   
-  // Add signature image if available
+  // Add signature image if available (simplified for size)
   if (ticket.signatureData && ticket.signatureData.trim() !== '') {
     try {
-      // Add a visual border to signature area for testing
-      pdf.setFillColor('#F0F0F0');
-      pdf.rect(margin + 3, yPosition + 3, pageWidth - 2 * margin - 6, signatureBoxHeight - 6, 'F');
-      
-      // Add the signature with proper dimensions
-      const signatureWidth = pageWidth - 2 * margin - 10;
-      const signatureHeight = signatureBoxHeight - 10;
+      // Add signature with minimal size
+      const signatureWidth = 80; // Much smaller
+      const signatureHeight = 30; // Much smaller
       
       pdf.addImage(
         ticket.signatureData,
         'JPEG',
         margin + 5,
-        yPosition + 5,
+        yPosition + 10,
         signatureWidth,
         signatureHeight,
         undefined,
@@ -197,18 +184,13 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
       
     } catch (error) {
       console.error('Signature error details:', error);
-      
-      // Show detailed error in PDF
       pdf.setFont('helvetica', 'normal');
       pdf.setTextColor('#FF0000');
-      pdf.text('ERROR: Failed to render signature', margin + 5, yPosition + 15);
-      pdf.text('Signature format: ' + (ticket.signatureData.substring(0, 30) + '...'), margin + 5, yPosition + 25);
-      pdf.text('Data length: ' + ticket.signatureData.length, margin + 5, yPosition + 35);
+      pdf.text('Signature Error', margin + 5, yPosition + 15);
     }
   } else {
     pdf.setFont('helvetica', 'normal');
-    pdf.setTextColor('#FF0000');
-    pdf.text('NO SIGNATURE DATA FOUND', margin + 5, yPosition + signatureBoxHeight / 2);
+    pdf.text('No signature', margin + 5, yPosition + signatureBoxHeight / 2);
   }
   
   yPosition += signatureBoxHeight + 20;
