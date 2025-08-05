@@ -111,6 +111,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### August 5, 2025
+- **MMS PDF Delivery**: Successfully implemented complete MMS functionality to send PDF tickets directly to customers
+- **Phone Number Simplification**: Removed country code requirement - accepts any US phone format and auto-formats for Twilio
+- **PDF Size Optimization**: Aggressive compression reduces PDFs from 600KB+ to under 20KB for MMS compatibility
+- **Twilio Account Upgrade**: Updated credentials for upgraded Twilio account with MMS capabilities
+- **Express Payload Limits**: Increased server limits to 10MB to handle base64 PDF data
+- **Production Testing**: MMS successfully sends PDF attachments with message ID tracking
+- **User Experience**: Purple "Send PDF" button with simple phone input - no formatting requirements
+
 ### August 4, 2025
 - **SMS Text Messaging**: Added complete SMS functionality using Twilio integration
 - **Text Ticket Button**: Added orange "Text Ticket" button that automatically saves tickets before sending SMS
@@ -118,7 +127,6 @@ Preferred communication style: Simple, everyday language.
 - **Smart Ticket Creation**: Both SMS and Google Drive upload now automatically create tickets if not already saved
 - **Error Handling**: Fixed JSON parsing issues for products field and added proper Twilio error reporting
 - **Mobile-First SMS Dialog**: Clean popup interface for entering phone numbers with format examples
-- **Production Ready**: SMS feature tested and working with real Twilio credentials
 
 ### July 25, 2025
 - **Hierarchical Folder Browser**: Implemented full folder tree navigation for Google Drive integration
