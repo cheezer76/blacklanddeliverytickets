@@ -315,9 +315,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pdfId = Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9);
       const pdfBuffer = Buffer.from(pdfData.split(',')[1], 'base64');
       
-      // Check PDF size (500KB limit for best compatibility)
-      if (pdfBuffer.length > 500 * 1024) {
-        return res.status(400).json({ message: "PDF too large. Please keep under 500KB for MMS compatibility." });
+      // Check PDF size (600KB limit for MMS compatibility)
+      console.log('PDF size:', Math.round(pdfBuffer.length / 1024), 'KB');
+      if (pdfBuffer.length > 600 * 1024) {
+        return res.status(400).json({ message: `PDF too large (${Math.round(pdfBuffer.length / 1024)}KB). Please keep under 600KB for MMS compatibility.` });
       }
       
       tempPDFs.set(pdfId, pdfBuffer);

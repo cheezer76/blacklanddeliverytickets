@@ -3,7 +3,10 @@ import type { DeliveryTicket } from "@shared/schema";
 import logoPath from "@assets/Angry Dragon Delivery_1753132023280.png";
 
 export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
-  const pdf = new jsPDF();
+  const pdf = new jsPDF({
+    compress: true,
+    precision: 2
+  });
   
   // Set up the document
   const pageWidth = pdf.internal.pageSize.getWidth();
@@ -61,17 +64,18 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     yPosition += 15;
   };
   
-  // Add logo at the top
+  // Add logo at the top with compression
   try {
-    const logoHeight = 30;
-    const logoWidth = 60; // Adjust based on aspect ratio
+    const logoHeight = 25; // Reduced size
+    const logoWidth = 50; // Reduced size
     const logoX = (pageWidth - logoWidth) / 2;
     
-    pdf.addImage(logoPath, 'PNG', logoX, yPosition, logoWidth, logoHeight);
-    yPosition += logoHeight + 10;
+    // Add logo with compression options
+    pdf.addImage(logoPath, 'JPEG', logoX, yPosition, logoWidth, logoHeight, undefined, 'MEDIUM');
+    yPosition += logoHeight + 8;
   } catch (error) {
     // If logo fails to load, add text header instead
-    pdf.setFontSize(24);
+    pdf.setFontSize(20); // Reduced font size
     pdf.setFont('helvetica', 'bold');
     pdf.setTextColor('#2D7D32');
     pdf.text('ANGRY DRAGON DELIVERY', pageWidth / 2, yPosition, { align: 'center' });
@@ -184,7 +188,9 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
         margin + 5,
         yPosition + 5,
         signatureWidth,
-        signatureHeight
+        signatureHeight,
+        undefined,
+        'FAST'
       );
       
       console.log('Signature added successfully to PDF');
