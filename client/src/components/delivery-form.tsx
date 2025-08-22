@@ -377,6 +377,17 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       return;
     }
 
+    // Validate form before generating PDF
+    const isValid = await form.trigger();
+    if (!isValid) {
+      toast({
+        title: "Form Validation Error",
+        description: "Please fill in all required fields before sending MMS.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Generate PDF for MMS
     const formData = form.getValues();
     console.log('Form data for MMS PDF generation:', formData);
