@@ -158,19 +158,19 @@ export async function getDriveFolders(parentId?: string): Promise<Array<{id: str
 
   console.log('Fetching Google Drive folders for parent:', parentId || 'root');
   try {
-    // For root level, get both owned and shared folders
+    // Always filter by parent - this ensures we only get subfolders of the current directory
     let query: string;
     let url: string;
     
-    if (!parentId) {
-      // Root level: get folders in "My Drive" and "Shared with me"
+    if (!parentId || parentId === "root") {
+      // Root level: get both owned folders and shared folders, but no deep nesting
+      // We'll get all folders first, then filter appropriately in JavaScript
       query = `mimeType='application/vnd.google-apps.folder' and trashed=false`;
-      url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=name&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id,name,owners)`;
+      url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=name&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id,name,owners,parents)`;
     } else {
-      // Subfolder: get folders within the specified parent
-      const parentQuery = `'${parentId}' in parents`;
-      query = `mimeType='application/vnd.google-apps.folder' and ${parentQuery} and trashed=false`;
-      url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=name&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id,name,owners)`;
+      // Subfolder: ONLY get folders that are direct children of the specified parent
+      query = `mimeType='application/vnd.google-apps.folder' and '${parentId}' in parents and trashed=false`;
+      url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=name&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id,name,owners,parents)`;
     }
     
     const response = await fetch(url, {
@@ -195,8 +195,31 @@ export async function getDriveFolders(parentId?: string): Promise<Array<{id: str
       return [];
     }
     
+    // Filter folders based on current parent directory
+    let filteredFiles = result.files;
+    
+    if (!parentId || parentId === "root") {
+      // For root level, only show folders that are either:
+      // 1. Owned by user and in root (no parents or parents includes 'root')
+      // 2. Shared folders (to show shared folders at root level for easy access)
+      filteredFiles = result.files.filter((folder: any) => {
+        const isOwned = folder.owners && folder.owners.some((owner: any) => owner.me);
+        const isShared = folder.owners && folder.owners.some((owner: any) => !owner.me);
+        
+        if (isOwned) {
+          // For owned folders, show only root-level folders
+          return !folder.parents || folder.parents.length === 0 || folder.parents.includes('root');
+        } else if (isShared) {
+          // Show shared folders at root level for easier discovery
+          return true;
+        }
+        return false;
+      });
+    }
+    // For non-root parentId, the API query already filters correctly
+    
     // Check each folder to see if it has subfolders and add ownership info
-    const folders = await Promise.all(result.files.map(async (folder: any) => {
+    const folders = await Promise.all(filteredFiles.map(async (folder: any) => {
       const hasSubfolders = await checkForSubfolders(folder.id);
       const isShared = folder.owners && folder.owners.length > 0 && !folder.owners.some((owner: any) => owner.me);
       const displayName = isShared ? `${folder.name} (shared)` : folder.name;
