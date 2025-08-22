@@ -509,8 +509,8 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   return (
     <>
       {/* Delivery Ticket Form */}
-      <div className="mt-6 dragon-card rounded-lg shadow-lg overflow-hidden">
-        <div className="bg-dragon-green px-4 py-3">
+      <div className="mt-6 blackland-card rounded-lg shadow-lg overflow-hidden">
+        <div className="bg-texas-blue px-4 py-3">
           <h2 className="text-lg font-bold text-white flex items-center">
             <ClipboardList className="mr-2" size={20} />
             New Delivery Ticket
@@ -527,7 +527,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 <FormItem className="input-group relative">
                   <FormControl>
                     <Input
-                      className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                      className="blackland-input w-full px-3 py-4 text-base placeholder-transparent"
                       placeholder=" "
                       {...field}
                     />
@@ -549,7 +549,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                   <FormControl>
                     <Input
                       type="date"
-                      className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                      className="blackland-input w-full px-3 py-4 text-base placeholder-transparent"
                       placeholder=" "
                       {...field}
                     />
@@ -570,7 +570,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 <FormItem className="input-group relative">
                   <FormControl>
                     <Input
-                      className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                      className="blackland-input w-full px-3 py-4 text-base placeholder-transparent"
                       placeholder=" "
                       {...field}
                     />
@@ -591,7 +591,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 <FormItem className="input-group relative">
                   <FormControl>
                     <Input
-                      className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                      className="blackland-input w-full px-3 py-4 text-base placeholder-transparent"
                       placeholder=" "
                       {...field}
                     />
@@ -612,7 +612,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                   type="button"
                   size="sm"
                   onClick={() => append({ quantity: 1, productName: "", packageType: "", lotNumber: "" })}
-                  className="bg-dragon-green text-white hover:bg-dragon-green/90"
+                  className="bg-texas-blue text-white hover:bg-texas-blue/90"
                 >
                   <Plus size={16} className="mr-1" />
                   Add Product
@@ -647,7 +647,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                             <Input
                               type="number"
                               min="1"
-                              className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                              className="blackland-input w-full px-3 py-4 text-base placeholder-transparent"
                               placeholder=" "
                               {...field}
                               onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
@@ -669,7 +669,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                         <FormItem className="input-group relative">
                           <FormControl>
                             <Input
-                              className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                              className="blackland-input w-full px-3 py-4 text-base placeholder-transparent"
                               placeholder=" "
                               {...field}
                             />
@@ -692,7 +692,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                         <FormItem className="input-group relative">
                           <FormControl>
                             <Input
-                              className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                              className="blackland-input w-full px-3 py-4 text-base placeholder-transparent"
                               placeholder=" "
                               {...field}
                             />
@@ -713,7 +713,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                         <FormItem className="input-group relative">
                           <FormControl>
                             <Input
-                              className="dragon-input w-full px-3 py-4 text-base placeholder-transparent"
+                              className="blackland-input w-full px-3 py-4 text-base placeholder-transparent"
                               placeholder=" "
                               {...field}
                             />
@@ -744,7 +744,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                       <Button
                         type="button"
                         variant="outline"
-                        className="w-full justify-start text-left dragon-input"
+                        className="w-full justify-start text-left blackland-input"
                         onClick={() => {
                           setShowFolderBrowser(!showFolderBrowser);
                           if (!showFolderBrowser) {
@@ -761,7 +761,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                       
                       {/* Folder Browser Modal */}
                       {showFolderBrowser && (
-                        <Card className="dragon-card border border-gray-600">
+                        <Card className="blackland-card border border-gray-600">
                           <CardHeader className="pb-3">
                             <div className="flex items-center justify-between">
                               <CardTitle className="text-sm text-gray-300">Browse Folders</CardTitle>
@@ -807,7 +807,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="w-full justify-start bg-dragon-green/20 border-dragon-green text-dragon-green hover:bg-dragon-green/30"
+                              className="w-full justify-start bg-texas-blue/20 border-dragon-green text-dragon-green hover:bg-texas-blue/30"
                               onClick={selectCurrentFolder}
                             >
                               <Folder className="mr-2 h-4 w-4" />
@@ -885,7 +885,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                   <FormControl>
                     <Textarea
                       rows={4}
-                      className="dragon-input w-full px-3 py-4 text-base resize-none placeholder-transparent"
+                      className="blackland-input w-full px-3 py-4 text-base resize-none placeholder-transparent"
                       placeholder=" "
                       {...field}
                     />
@@ -906,14 +906,14 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
 
       {/* Google Drive Sign In */}
       {!isGoogleSignedIn && (
-        <div className="mt-6 dragon-card rounded-lg p-4">
+        <div className="mt-6 blackland-card rounded-lg p-4">
           <div className="text-center space-y-2">
             <p className="text-gray-400 text-sm mb-3">
               Sign in to Google Drive to enable automatic ticket uploads
             </p>
             <Button 
               type="button" 
-              className="w-full bg-dragon-green text-white hover:bg-dragon-green/90"
+              className="w-full bg-texas-blue text-white hover:bg-texas-blue/90"
               onClick={handleGoogleSignIn}
             >
               <LogIn className="mr-2" size={16} />
@@ -925,7 +925,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
 
       {/* Google Drive Signed In Section */}
       {isGoogleSignedIn && (
-        <div className="mt-6 dragon-card rounded-lg p-4">
+        <div className="mt-6 blackland-card rounded-lg p-4">
           <div className="text-center space-y-2">
             <p className="text-gray-400 text-sm mb-3">
               ✓ Connected to Google Drive
@@ -957,7 +957,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       <div className="mt-6 space-y-3">
         <Button 
           type="button" 
-          className="btn-dragon-primary w-full px-6 py-4 text-lg"
+          className="btn-blackland-primary w-full px-6 py-4 text-lg"
           onClick={handlePreview}
         >
           <Eye className="mr-2" size={20} />
@@ -978,7 +978,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
           
           <Button 
             type="button" 
-            className={`px-3 py-3 text-sm ${isGoogleSignedIn ? 'btn-dragon-secondary' : 'bg-gray-500 hover:bg-gray-600 text-white cursor-not-allowed'}`}
+            className={`px-3 py-3 text-sm ${isGoogleSignedIn ? 'btn-blackland-secondary' : 'bg-gray-500 hover:bg-gray-600 text-white cursor-not-allowed'}`}
             onClick={handleUploadToDrive}
             disabled={uploadMutation.isPending || !isGoogleSignedIn}
           >
@@ -1024,7 +1024,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                   placeholder="(555) 123-4567 or +1-555-123-4567"
                   value={smsPhoneNumber}
                   onChange={(e) => setSmsPhoneNumber(e.target.value)}
-                  className="dragon-input w-full"
+                  className="blackland-input w-full"
                 />
                 <p className="text-xs text-gray-400 mt-1">
                   Include country code for international numbers
@@ -1080,7 +1080,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                   placeholder="(234) 567-8901 or 2345678901"
                   value={mmsPhoneNumber}
                   onChange={(e) => setMmsPhoneNumber(e.target.value)}
-                  className="dragon-input w-full"
+                  className="blackland-input w-full"
                 />
                 <p className="text-xs text-gray-400 mt-1">
                   Enter any US phone number format - country code will be added automatically

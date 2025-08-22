@@ -75,7 +75,7 @@ export function formatTicketSMS(ticketData: any): string {
     products = `1. ${ticketData.quantity}x ${ticketData.productName} - Lot: ${ticketData.lotNumber}`;
   }
 
-  return `🐉 Angry Dragon Delivery Ticket
+  return `🏴󠁵󠁳󠁴󠁸󠁿 Blackland Delivery Ticket
 
 Ticket #: ${ticketData.ticketNumber}
 Date: ${new Date(ticketData.deliveryDate).toLocaleDateString()}
@@ -89,11 +89,11 @@ ${products}
 Status: ${ticketData.status}
 ${ticketData.comments ? `\nNotes: ${ticketData.comments}` : ''}
 
-Thank you for choosing Angry Dragon Deliveries!`;
+Thank you for choosing Blackland Delivery!`;
 }
 
 export function formatPDFLinkSMS(ticketData: any, pdfLink: string): string {
-  return `🐉 Angry Dragon Delivery Ticket
+  return `🏴󠁵󠁳󠁴󠁸󠁿 Blackland Delivery Ticket
 
 Ticket #: ${ticketData.ticketNumber}
 Date: ${new Date(ticketData.deliveryDate).toLocaleDateString()}
@@ -106,11 +106,11 @@ From: ${ticketData.shippingFrom}
 To: ${ticketData.shippingTo}
 Status: ${ticketData.status}
 
-Thank you for choosing Angry Dragon Deliveries!`;
+Thank you for choosing Blackland Delivery!`;
 }
 
 export function formatMMSMessage(ticketData: any): string {
-  return `🐉 Angry Dragon Delivery Ticket
+  return `🏴󠁵󠁳󠁴󠁸󠁿 Blackland Delivery Ticket
 
 Ticket #: ${ticketData.ticketNumber}
 Date: ${new Date(ticketData.deliveryDate).toLocaleDateString()}
@@ -121,5 +121,5 @@ From: ${ticketData.shippingFrom}
 To: ${ticketData.shippingTo}
 Status: ${ticketData.status}
 
-Thank you for choosing Angry Dragon Deliveries!`;
+Thank you for choosing Blackland Delivery!`;
 }

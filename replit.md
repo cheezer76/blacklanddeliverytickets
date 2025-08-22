@@ -1,8 +1,8 @@
-# Delivery Ticket Management System
+# Blackland Delivery Ticket Management System
 
 ## Overview
 
-This is a modern web application for managing delivery tickets built with React, Express, and PostgreSQL. The application features a mobile-first design using the "Angry Dragon" brand theme and provides functionality for creating, viewing, and managing delivery tickets with digital signatures.
+This is a modern web application for managing delivery tickets built with React, Express, and PostgreSQL. The application features a mobile-first design using the "Blackland Delivery" brand theme with Texas flag colors (blue, red, white) and provides functionality for creating, viewing, and managing delivery tickets with digital signatures.
 
 ## User Preferences
 
@@ -31,7 +31,7 @@ Preferred communication style: Simple, everyday language.
 - Responsive design optimized for mobile devices
 - Touch-friendly interface with signature canvas
 - Progressive Web App capabilities
-- Custom "Angry Dragon" brand theme with green/orange color scheme
+- Custom "Blackland Delivery" brand theme with Texas flag colors (blue, red, white)
 
 ## Key Components
 

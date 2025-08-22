@@ -13,7 +13,7 @@
   --card-foreground: hsl(20, 14.3%, 4.1%);
   --border: hsl(20, 5.9%, 90%);
   --input: hsl(20, 5.9%, 90%);
-  --primary: hsl(140, 56%, 35%);
+  --primary: hsl(214, 84%, 36%);
   --primary-foreground: hsl(0, 0%, 100%);
   --secondary: hsl(60, 4.8%, 95.9%);
   --secondary-foreground: hsl(24, 9.8%, 10%);
@@ -24,10 +24,10 @@
   --ring: hsl(20, 14.3%, 4.1%);
   --radius: 0.5rem;
   
-  /* Angry Dragon Theme Colors */
-  --dragon-green: hsl(122, 56%, 35%);
-  --dragon-orange: hsl(33, 100%, 50%);
-  --fire-orange: hsl(33, 100%, 50%);
+  /* Blackland Delivery Theme Colors - Texas Flag */
+  --texas-blue: hsl(214, 84%, 36%);
+  --texas-red: hsl(0, 84%, 60%);
+  --texas-white: hsl(0, 0%, 100%);
   --dark-bg: hsl(0, 0%, 11%);
   --light-cream: hsl(60, 29%, 96%);
   --card-dark: hsl(0, 0%, 16%);
@@ -45,7 +45,7 @@
   --card-foreground: hsl(60, 29%, 96%);
   --border: hsl(0, 0%, 20%);
   --input: hsl(0, 0%, 20%);
-  --primary: hsl(122, 56%, 35%);
+  --primary: hsl(214, 84%, 36%);
   --primary-foreground: hsl(0, 0%, 100%);
   --secondary: hsl(0, 0%, 16%);
   --secondary-foreground: hsl(60, 29%, 96%);
@@ -70,34 +70,34 @@
 }
 
 @layer components {
-  .btn-dragon-primary {
-    background: linear-gradient(to bottom right, var(--dragon-green), hsl(122, 56%, 30%));
+  .btn-blackland-primary {
+    background: linear-gradient(to bottom right, var(--texas-blue), hsl(214, 84%, 31%));
     color: white;
     font-weight: 600;
     box-shadow: 0 4px 12px hsla(122, 56%, 35%, 0.3);
     transition: all 0.2s;
   }
   
-  .btn-dragon-primary:hover {
-    box-shadow: 0 6px 20px hsla(122, 56%, 35%, 0.4);
+  .btn-blackland-primary:hover {
+    box-shadow: 0 6px 20px hsla(214, 84%, 36%, 0.4);
     transform: translateY(-2px);
   }
   
-  .btn-dragon-secondary {
-    background: linear-gradient(to bottom right, var(--fire-orange), hsl(33, 100%, 45%));
+  .btn-blackland-secondary {
+    background: linear-gradient(to bottom right, var(--texas-red), hsl(0, 84%, 55%));
     color: white;
     font-weight: 600;
-    box-shadow: 0 4px 12px hsla(33, 100%, 50%, 0.3);
+    box-shadow: 0 4px 12px hsla(0, 84%, 60%, 0.3);
     transition: all 0.2s;
   }
   
-  .btn-dragon-secondary:hover {
-    box-shadow: 0 6px 20px hsla(33, 100%, 50%, 0.4);
+  .btn-blackland-secondary:hover {
+    box-shadow: 0 6px 20px hsla(0, 84%, 60%, 0.4);
     transform: translateY(-2px);
   }
   
   .signature-canvas {
-    border: 2px dashed var(--dragon-green);
+    border: 2px dashed var(--texas-blue);
     border-radius: 8px;
     cursor: crosshair;
     touch-action: none;
@@ -113,34 +113,42 @@
   .input-group input:not(:placeholder-shown) + .floating-label,
   .input-group textarea:not(:placeholder-shown) + .floating-label {
     transform: translateY(-24px) scale(0.875);
-    color: var(--fire-orange);
+    color: var(--texas-red);
   }
   
-  .dragon-input {
+  .blackland-input {
     background-color: var(--input-bg);
     color: #000000;
     border: 1px solid hsl(0, 0%, 40%);
   }
   
-  .dragon-input:focus {
-    border-color: var(--fire-orange);
+  .blackland-input:focus {
+    border-color: var(--texas-red);
     outline: none;
-    box-shadow: 0 0 0 2px hsla(33, 100%, 50%, 0.2);
+    box-shadow: 0 0 0 2px hsla(0, 84%, 60%, 0.2);
   }
   
-  .dragon-card {
+  .blackland-card {
     background-color: var(--card-dark);
     color: var(--light-cream);
   }
 }
 
 @layer utilities {
-  .dragon-green {
-    color: var(--dragon-green);
+  .texas-blue {
+    color: var(--texas-blue);
   }
   
-  .bg-dragon-green {
-    background-color: var(--dragon-green);
+  .bg-texas-blue {
+    background-color: var(--texas-blue);
+  }
+  
+  .texas-red {
+    color: var(--texas-red);
+  }
+  
+  .bg-texas-red {
+    background-color: var(--texas-red);
   }
   
   .fire-orange {

@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import type { DeliveryTicket } from "@shared/schema";
-import logoPath from "@assets/Angry Dragon Delivery_1753132023280.png";
+import logoPath from "@assets/c691ccbd-4c71-4fdb-aa39-1ddb06f171b6_1755887094496.png";
 
 export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   const pdf = new jsPDF({
@@ -64,17 +64,27 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     yPosition += 15;
   };
   
-  // Use text header instead of logo to reduce file size
-  pdf.setFontSize(18);
-  pdf.setFont('helvetica', 'bold');
-  pdf.setTextColor('#2D7D32'); // Dragon green
-  const headerText = 'ANGRY DRAGON DELIVERY';
-  const headerWidth = pdf.getTextWidth(headerText);
-  pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
-  yPosition += 20;
+  // Add Blackland Delivery logo
+  try {
+    const logoHeight = 25;
+    const logoWidth = 50;
+    const logoX = (pageWidth - logoWidth) / 2;
+    
+    pdf.addImage(logoPath, 'PNG', logoX, yPosition, logoWidth, logoHeight, undefined, 'MEDIUM');
+    yPosition += logoHeight + 8;
+  } catch (error) {
+    // If logo fails to load, add text header instead
+    pdf.setFontSize(18);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor('#1e40af'); // Texas blue
+    const headerText = 'BLACKLAND DELIVERY';
+    const headerWidth = pdf.getTextWidth(headerText);
+    pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
+    yPosition += 20;
+  }
   
   pdf.setFontSize(16);
-  pdf.setTextColor('#FF6F00');
+  pdf.setTextColor('#dc2626'); // Texas red
   pdf.text('DELIVERY CONFIRMATION TICKET', pageWidth / 2, yPosition, { align: 'center' });
   yPosition += 12;
   
@@ -84,7 +94,7 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   yPosition += 15;
   
   // Draw header line
-  pdf.setDrawColor('#2D7D32');
+  pdf.setDrawColor('#1e40af'); // Texas blue
   pdf.setLineWidth(2);
   pdf.line(margin, yPosition, pageWidth - margin, yPosition);
   yPosition += 15;
@@ -101,7 +111,7 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   
   // Products section header
   pdf.setFont('helvetica', 'bold');
-  pdf.setTextColor('#2D7D32');
+  pdf.setTextColor('#1e40af'); // Texas blue
   pdf.text('PRODUCTS:', margin, yPosition);
   yPosition += 12;
   
