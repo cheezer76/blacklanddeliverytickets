@@ -35,7 +35,7 @@ export default function Home() {
                 <CloudRainWind className="text-fire-orange text-xl" size={24} />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-light-cream">ANGRY DRAGON</h1>
+                <h1 className="text-lg font-bold text-light-cream">BLACKLAND</h1>
                 <p className="text-xs fire-orange font-semibold">DELIVERY</p>
               </div>
             </div>
