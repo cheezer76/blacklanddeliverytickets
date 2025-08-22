@@ -996,7 +996,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       {/* MMS Dialog */}
       {showMMSDialog && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white border-2 border-texas-blue rounded-lg p-6 w-full max-w-md mx-4">
+          <div className="bg-white border-2 border-texas-blue rounded-lg p-6 w-full max-w-md mx-4 shadow-xl">
             <h3 className="text-lg font-bold text-texas-blue mb-4">Send PDF via MMS</h3>
             
             <div className="space-y-4">
@@ -1007,7 +1007,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-texas-blue mb-2">
+                <label className="block text-sm font-bold text-gray-800 mb-2">
                   Phone Number
                 </label>
                 <Input
@@ -1015,9 +1015,9 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                   placeholder="(234) 567-8901 or 2345678901"
                   value={mmsPhoneNumber}
                   onChange={(e) => setMmsPhoneNumber(e.target.value)}
-                  className="w-full border-texas-blue focus:border-texas-blue focus:ring-texas-blue text-black bg-white"
+                  className="w-full px-4 py-3 text-lg font-medium text-gray-900 bg-white border-2 border-gray-300 rounded-lg focus:border-texas-blue focus:ring-2 focus:ring-texas-blue/20 focus:outline-none"
                 />
-                <p className="text-xs text-gray-600 mt-1">
+                <p className="text-xs text-gray-700 mt-2 font-medium">
                   Enter any US phone number format - country code will be added automatically
                 </p>
               </div>
