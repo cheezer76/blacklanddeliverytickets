@@ -3,6 +3,9 @@ import type { DeliveryTicket } from "@shared/schema";
 import logoPath from "@assets/c691ccbd-4c71-4fdb-aa39-1ddb06f171b6_1755887094496.png";
 
 export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
+  console.log('PDF Generator received ticket data:', ticket);
+  console.log('Ticket fields - shippingFrom:', ticket.shippingFrom, 'shippingTo:', ticket.shippingTo, 'products:', ticket.products);
+  
   const pdf = new jsPDF({
     compress: true,
     precision: 2

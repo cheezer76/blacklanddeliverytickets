@@ -379,6 +379,8 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
 
     // Generate PDF for MMS
     const formData = form.getValues();
+    console.log('Form data for MMS PDF generation:', formData);
+    
     // Create a mock ticket object with required fields for PDF generation
     const ticketData = { 
       ...formData, 
@@ -390,7 +392,10 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       createdAt: new Date().toISOString(),
       uploadedToDrive: false,
       driveFileId: null,
+      status: "draft" as const,
     };
+    
+    console.log('Ticket data for MMS PDF generation:', ticketData);
     
     try {
       const pdfBlob = await generateTicketPDF(ticketData);
