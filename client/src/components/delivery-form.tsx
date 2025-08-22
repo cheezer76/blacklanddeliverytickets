@@ -459,9 +459,24 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
           };
           
           try {
-            const response = await apiRequest("POST", "/api/tickets", ticketToSave);
+            // Create ticket without triggering form reset by calling API directly
+            const response = await fetch("/api/tickets", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(ticketToSave),
+            });
+            
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
             const ticket = await response.json();
             ticketId = ticket.id;
+            
+            // Don't reset form after saving for MMS - keep the data intact
+            console.log('Ticket saved for MMS, keeping form data intact');
           } catch (error) {
             toast({
               title: "Error",
@@ -984,18 +999,18 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       {/* MMS Dialog */}
       {showMMSDialog && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 border border-gray-600 rounded-lg p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-bold text-white mb-4">Send PDF via MMS</h3>
+          <div className="bg-white border-2 border-texas-blue rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 className="text-lg font-bold text-texas-blue mb-4">Send PDF via MMS</h3>
             
             <div className="space-y-4">
-              <div className="bg-purple-900/20 border border-purple-600 rounded-lg p-3 mb-4">
-                <p className="text-purple-300 text-sm">
+              <div className="bg-blue-50 border border-texas-blue rounded-lg p-3 mb-4">
+                <p className="text-texas-blue text-sm">
                   📱 MMS sends the complete PDF ticket as an attachment that customers can view and save on their phone.
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Phone Number
                 </label>
                 <Input
@@ -1003,9 +1018,9 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                   placeholder="(234) 567-8901 or 2345678901"
                   value={mmsPhoneNumber}
                   onChange={(e) => setMmsPhoneNumber(e.target.value)}
-                  className="blackland-input w-full"
+                  className="w-full border-gray-300 focus:border-texas-blue focus:ring-texas-blue"
                 />
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-gray-500 mt-1">
                   Enter any US phone number format - country code will be added automatically
                 </p>
               </div>
@@ -1014,7 +1029,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  className="flex-1 border-gray-600 text-gray-300 hover:bg-gray-700"
+                  className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-50"
                   onClick={() => {
                     setShowMMSDialog(false);
                     setMmsPhoneNumber("");
@@ -1024,7 +1039,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                 </Button>
                 <Button
                   type="button"
-                  className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
+                  className="flex-1 bg-texas-red hover:bg-texas-red/90 text-white"
                   onClick={handleSendMMS}
                   disabled={mmsMutation.isPending || !mmsPhoneNumber.trim()}
                 >
