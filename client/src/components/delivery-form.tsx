@@ -30,6 +30,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   const [showFolderBrowser, setShowFolderBrowser] = useState(false);
   const [showMMSDialog, setShowMMSDialog] = useState(false);
   const [mmsPhoneNumber, setMmsPhoneNumber] = useState("");
+  const [isMmsMode, setIsMmsMode] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -147,12 +148,19 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tickets"] });
-      form.reset();
-      setSignatureData("");
-      toast({
-        title: "Success",
-        description: "Delivery ticket created successfully!",
-      });
+      
+      // Only reset form if not in MMS mode
+      if (!isMmsMode) {
+        form.reset();
+        setSignatureData("");
+        toast({
+          title: "Success",
+          description: "Delivery ticket created successfully!",
+        });
+      }
+      
+      // Reset MMS mode flag
+      setIsMmsMode(false);
     },
     onError: (error) => {
       toast({
@@ -421,6 +429,9 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     
     // Capture phone number before closing dialog
     const phoneNumber = mmsPhoneNumber.trim();
+    
+    // Set MMS mode to prevent form reset
+    setIsMmsMode(true);
     
     // Close the dialog immediately
     setShowMMSDialog(false);
@@ -988,7 +999,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
             
             <div className="space-y-4">
               <div className="bg-blue-50 border border-texas-blue rounded-lg p-3 mb-4">
-                <p className="text-texas-blue text-sm">
+                <p className="text-texas-blue text-sm font-medium">
                   📱 MMS sends the complete PDF ticket as an attachment that customers can view and save on their phone.
                 </p>
               </div>
