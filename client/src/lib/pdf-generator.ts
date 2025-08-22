@@ -67,14 +67,44 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     yPosition += 15;
   };
   
-  // Use text header instead of logo to keep file size small for MMS
-  pdf.setFontSize(18);
-  pdf.setFont('helvetica', 'bold');
-  pdf.setTextColor('#1e40af'); // Texas blue
-  const headerText = 'BLACKLAND DELIVERY';
-  const headerWidth = pdf.getTextWidth(headerText);
-  pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
-  yPosition += 20;
+  // Add Blackland logo
+  try {
+    const logoImg = new Image();
+    logoImg.src = logoPath;
+    
+    await new Promise((resolve, reject) => {
+      logoImg.onload = resolve;
+      logoImg.onerror = reject;
+    });
+    
+    // Calculate logo dimensions to fit nicely
+    const maxLogoWidth = 60;
+    const maxLogoHeight = 30;
+    const logoAspectRatio = logoImg.width / logoImg.height;
+    
+    let logoWidth = maxLogoWidth;
+    let logoHeight = maxLogoWidth / logoAspectRatio;
+    
+    if (logoHeight > maxLogoHeight) {
+      logoHeight = maxLogoHeight;
+      logoWidth = maxLogoHeight * logoAspectRatio;
+    }
+    
+    // Center the logo
+    const logoX = (pageWidth - logoWidth) / 2;
+    pdf.addImage(logoImg, 'PNG', logoX, yPosition, logoWidth, logoHeight);
+    yPosition += logoHeight + 10;
+  } catch (error) {
+    console.log('Logo failed to load, using text header');
+    // Fallback to text header
+    pdf.setFontSize(18);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor('#1e40af'); // Texas blue
+    const headerText = 'BLACKLAND DELIVERY';
+    const headerWidth = pdf.getTextWidth(headerText);
+    pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
+    yPosition += 20;
+  }
   
   pdf.setFontSize(16);
   pdf.setTextColor('#dc2626'); // Texas red
