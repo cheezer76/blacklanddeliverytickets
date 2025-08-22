@@ -903,8 +903,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
         <div className="grid grid-cols-2 gap-2 mb-2">
           <Button 
             type="button" 
-            variant="secondary"
-            className="bg-gray-600 hover:bg-gray-700 text-white px-3 py-3 text-sm"
+            className="bg-white hover:bg-gray-100 text-texas-blue border border-texas-blue px-3 py-3 text-sm font-medium"
             onClick={handleSaveDraft}
             disabled={createTicketMutation.isPending}
           >
@@ -914,7 +913,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
           
           <Button 
             type="button" 
-            className={`px-3 py-3 text-sm ${isGoogleSignedIn ? 'btn-blackland-secondary' : 'bg-gray-500 hover:bg-gray-600 text-white cursor-not-allowed'}`}
+            className={`px-3 py-3 text-sm font-medium ${isGoogleSignedIn ? 'bg-texas-blue hover:bg-texas-blue/90 text-white' : 'bg-gray-500 hover:bg-gray-600 text-white cursor-not-allowed'}`}
             onClick={handleUploadToDrive}
             disabled={uploadMutation.isPending || !isGoogleSignedIn}
           >
@@ -925,7 +924,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
 
         <Button 
           type="button" 
-          className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-3 text-sm w-full"
+          className="bg-texas-red hover:bg-texas-red/90 text-white px-3 py-3 text-sm w-full font-medium"
           onClick={() => setShowMMSDialog(true)}
         >
           <CloudUpload className="mr-1" size={14} />
