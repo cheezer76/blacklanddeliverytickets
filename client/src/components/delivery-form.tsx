@@ -383,6 +383,8 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     const ticketData = { 
       ...formData, 
       signatureData,
+      // Ensure products are properly formatted for PDF generation
+      products: JSON.stringify(formData.products),
       id: 0, // temporary ID for PDF generation
       ticketNumber: formData.customTicketName || `ADD-${Date.now()}`,
       createdAt: new Date().toISOString(),
@@ -405,6 +407,8 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
             ...formData, 
             signatureData, 
             status: "draft" as const,
+            // Keep products as JSON string for proper storage
+            products: JSON.stringify(formData.products),
             // Use first product for backward compatibility fields
             quantity: formData.products[0]?.quantity || 1,
             productName: formData.products[0]?.productName || "",
