@@ -1000,8 +1000,8 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
             <h3 className="text-lg font-bold text-texas-blue mb-4">Send PDF via MMS</h3>
             
             <div className="space-y-4">
-              <div className="bg-blue-50 border border-texas-blue rounded-lg p-3 mb-4">
-                <p className="text-texas-blue text-sm font-medium">
+              <div className="bg-texas-blue border border-texas-blue rounded-lg p-4 mb-4">
+                <p className="text-white text-sm font-bold">
                   📱 MMS sends the complete PDF ticket as an attachment that customers can view and save on their phone.
                 </p>
               </div>
