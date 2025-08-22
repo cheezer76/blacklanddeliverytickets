@@ -903,7 +903,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
         <div className="grid grid-cols-2 gap-2 mb-2">
           <Button 
             type="button" 
-            className="bg-white hover:bg-gray-100 text-texas-blue border border-texas-blue px-3 py-3 text-sm font-medium"
+            className="bg-white hover:bg-gray-100 text-blue-800 border border-blue-800 px-3 py-3 text-sm font-medium"
             onClick={handleSaveDraft}
             disabled={createTicketMutation.isPending}
           >
