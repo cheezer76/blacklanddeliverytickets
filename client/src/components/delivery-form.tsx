@@ -437,12 +437,13 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     setShowMMSDialog(false);
     setMmsPhoneNumber("");
     
-    // Auto-save ticket first
+    // Auto-save ticket first - ensure data matches schema expectations
     const ticketToSave = { 
       ...formData, 
       signatureData, 
       status: "draft" as const,
-      products: JSON.stringify(formData.products),
+      // Keep products as array for validation, not JSON string
+      products: formData.products,
       quantity: formData.products[0]?.quantity || 1,
       productName: formData.products[0]?.productName || "",
       lotNumber: formData.products[0]?.lotNumber || "",
@@ -469,6 +470,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       const pdfBlob = await generateTicketPDF({
         ...savedTicket,
         signatureData,
+        // For PDF generation, convert products back to JSON string
         products: JSON.stringify(formData.products),
       });
       
