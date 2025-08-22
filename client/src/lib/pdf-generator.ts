@@ -111,17 +111,29 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   // Get products from either the new products array or fallback to single product fields
   let products: Array<{ quantity: number; productName: string; packageType?: string; lotNumber: string }> = [];
   
+  console.log('Processing products - ticket.products type:', typeof ticket.products, 'value:', ticket.products);
+  
   if (ticket.products) {
     try {
-      // Try to parse JSON products
-      products = JSON.parse(ticket.products);
+      // If it's already an array (from form), use it directly
+      if (Array.isArray(ticket.products)) {
+        products = ticket.products;
+        console.log('Using products array directly:', products);
+      } else {
+        // If it's a string, parse it as JSON
+        products = JSON.parse(ticket.products);
+        console.log('Parsed products from JSON string:', products);
+      }
     } catch (error) {
+      console.error('Failed to parse products JSON:', error);
       // Fallback to single product
-      products = [{ quantity: ticket.quantity, productName: ticket.productName, lotNumber: ticket.lotNumber }];
+      products = [{ quantity: ticket.quantity || 0, productName: ticket.productName || '', lotNumber: ticket.lotNumber || '' }];
+      console.log('Using fallback single product:', products);
     }
   } else {
     // Fallback to single product
-    products = [{ quantity: ticket.quantity, productName: ticket.productName, lotNumber: ticket.lotNumber }];
+    products = [{ quantity: ticket.quantity || 0, productName: ticket.productName || '', lotNumber: ticket.lotNumber || '' }];
+    console.log('Using fallback single product (no products field):', products);
   }
     
   // Display each product with new order: quantity, product name, package type, lot number

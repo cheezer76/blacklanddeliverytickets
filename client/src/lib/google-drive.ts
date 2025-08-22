@@ -155,6 +155,9 @@ export async function getDriveFolders(parentId?: string): Promise<Array<{id: str
   if (!isSignedIn || !accessToken) {
     throw new Error('Not signed in to Google Drive');
   }
+  
+  // Check token expiration and refresh if needed
+  await checkAndRefreshToken();
 
   console.log('Fetching Google Drive folders for parent:', parentId || 'root');
   try {
@@ -184,6 +187,16 @@ export async function getDriveFolders(parentId?: string): Promise<Array<{id: str
     if (!response.ok) {
       const errorText = await response.text();
       console.error('Drive API error response:', errorText);
+      
+      // If we get a 401, clear authentication state
+      if (response.status === 401) {
+        console.log('Token expired, clearing authentication state');
+        clearToken();
+        isSignedIn = false;
+        accessToken = null;
+        throw new Error('Authentication expired. Please sign in again to Google Drive.');
+      }
+      
       throw new Error(`Failed to fetch folders: ${response.status} ${response.statusText}`);
     }
 
