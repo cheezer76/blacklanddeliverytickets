@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Eye, Save, CloudUpload, LogIn, Plus, Trash2, Folder, ChevronLeft, ChevronRight, LogOut, MessageSquare } from "lucide-react";
+import { ClipboardList, Eye, Save, CloudUpload, LogIn, Plus, Trash2, Folder, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { insertDeliveryTicketSchema, type InsertDeliveryTicket, type Product } from "@shared/schema";
 import { SignatureCanvas } from "@/components/signature-canvas";
 import { Button } from "@/components/ui/button";
@@ -28,9 +28,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
   const [currentFolderId, setCurrentFolderId] = useState<string>("root");
   const [folderPath, setFolderPath] = useState<Array<{id: string, name: string}>>([{id: "root", name: "My Drive"}]);
   const [showFolderBrowser, setShowFolderBrowser] = useState(false);
-  const [showSMSDialog, setShowSMSDialog] = useState(false);
   const [showMMSDialog, setShowMMSDialog] = useState(false);
-  const [smsPhoneNumber, setSmsPhoneNumber] = useState("");
   const [mmsPhoneNumber, setMmsPhoneNumber] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -209,29 +207,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     },
   });
 
-  const smsMutation = useMutation({
-    mutationFn: async ({ ticketId, phoneNumber }: { ticketId: number, phoneNumber: string }) => {
-      const response = await apiRequest("POST", `/api/tickets/${ticketId}/sms`, {
-        phoneNumber: phoneNumber,
-      });
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: "SMS Sent",
-        description: "Ticket details sent via text message successfully!",
-      });
-      setShowSMSDialog(false);
-      setSmsPhoneNumber("");
-    },
-    onError: (error) => {
-      toast({
-        title: "SMS Error",
-        description: "Failed to send text message. Please check the phone number and try again.",
-        variant: "destructive",
-      });
-    },
-  });
+
 
   const mmsMutation = useMutation({
     mutationFn: async ({ ticketId, phoneNumber, pdfData }: { ticketId: number, phoneNumber: string, pdfData: string }) => {
@@ -380,47 +356,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     }
   };
 
-  const handleSendSMS = async () => {
-    if (!smsPhoneNumber.trim()) {
-      toast({
-        title: "Phone Number Required",
-        description: "Please enter a phone number.",
-        variant: "destructive",
-      });
-      return;
-    }
 
-    // If we don't have a saved ticket, create one first
-    let ticketId = createTicketMutation.data?.id;
-    
-    if (!ticketId) {
-      const formData = form.getValues();
-      const ticketData = { 
-        ...formData, 
-        signatureData, 
-        status: "draft" as const,
-        // Use first product for backward compatibility fields
-        quantity: formData.products[0]?.quantity || 1,
-        productName: formData.products[0]?.productName || "",
-        lotNumber: formData.products[0]?.lotNumber || "",
-      };
-      
-      try {
-        const response = await apiRequest("POST", "/api/tickets", ticketData);
-        const ticket = await response.json();
-        ticketId = ticket.id;
-      } catch (error) {
-        toast({
-          title: "Error",
-          description: "Failed to save ticket before sending SMS. Please try again.",
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
-    smsMutation.mutate({ ticketId, phoneNumber: smsPhoneNumber.trim() });
-  };
 
   const handleSendMMS = async () => {
     if (!mmsPhoneNumber.trim()) {
@@ -987,76 +923,17 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <Button 
-            type="button" 
-            className="bg-dragon-orange hover:bg-dragon-orange/90 text-white px-3 py-3 text-sm"
-            onClick={() => setShowSMSDialog(true)}
-          >
-            <MessageSquare className="mr-1" size={14} />
-            Text Ticket
-          </Button>
-
-          <Button 
-            type="button" 
-            className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-3 text-sm"
-            onClick={() => setShowMMSDialog(true)}
-          >
-            <CloudUpload className="mr-1" size={14} />
-            Send PDF
-          </Button>
-        </div>
+        <Button 
+          type="button" 
+          className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-3 text-sm w-full"
+          onClick={() => setShowMMSDialog(true)}
+        >
+          <CloudUpload className="mr-1" size={14} />
+          Send PDF via MMS
+        </Button>
       </div>
 
-      {/* SMS Dialog */}
-      {showSMSDialog && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 border border-gray-600 rounded-lg p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-bold text-white mb-4">Send Ticket via SMS</h3>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Phone Number
-                </label>
-                <Input
-                  type="tel"
-                  placeholder="(555) 123-4567 or +1-555-123-4567"
-                  value={smsPhoneNumber}
-                  onChange={(e) => setSmsPhoneNumber(e.target.value)}
-                  className="blackland-input w-full"
-                />
-                <p className="text-xs text-gray-400 mt-1">
-                  Include country code for international numbers
-                </p>
-              </div>
 
-              <div className="flex gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="flex-1 border-gray-600 text-gray-300 hover:bg-gray-700"
-                  onClick={() => {
-                    setShowSMSDialog(false);
-                    setSmsPhoneNumber("");
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  className="flex-1 bg-dragon-orange hover:bg-dragon-orange/90 text-white"
-                  onClick={handleSendSMS}
-                  disabled={smsMutation.isPending || !smsPhoneNumber.trim()}
-                >
-                  <MessageSquare className="mr-2" size={16} />
-                  {smsMutation.isPending ? "Sending..." : "Send SMS"}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* MMS Dialog */}
       {showMMSDialog && (

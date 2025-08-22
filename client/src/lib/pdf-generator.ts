@@ -64,24 +64,14 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     yPosition += 15;
   };
   
-  // Add Blackland Delivery logo
-  try {
-    const logoHeight = 25;
-    const logoWidth = 50;
-    const logoX = (pageWidth - logoWidth) / 2;
-    
-    pdf.addImage(logoPath, 'PNG', logoX, yPosition, logoWidth, logoHeight, undefined, 'MEDIUM');
-    yPosition += logoHeight + 8;
-  } catch (error) {
-    // If logo fails to load, add text header instead
-    pdf.setFontSize(18);
-    pdf.setFont('helvetica', 'bold');
-    pdf.setTextColor('#1e40af'); // Texas blue
-    const headerText = 'BLACKLAND DELIVERY';
-    const headerWidth = pdf.getTextWidth(headerText);
-    pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
-    yPosition += 20;
-  }
+  // Use text header instead of logo to keep file size small for MMS
+  pdf.setFontSize(18);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor('#1e40af'); // Texas blue
+  const headerText = 'BLACKLAND DELIVERY';
+  const headerWidth = pdf.getTextWidth(headerText);
+  pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
+  yPosition += 20;
   
   pdf.setFontSize(16);
   pdf.setTextColor('#dc2626'); // Texas red
