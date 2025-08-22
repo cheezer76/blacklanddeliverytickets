@@ -377,19 +377,46 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
       return;
     }
 
-    // Validate form before generating PDF
-    const isValid = await form.trigger();
-    if (!isValid) {
+    // Check essential fields manually instead of full form validation
+    const formData = form.getValues();
+    const requiredFields = [
+      { field: 'deliveryDate', value: formData.deliveryDate, name: 'Delivery Date' },
+      { field: 'shippingFrom', value: formData.shippingFrom, name: 'Shipping From' },
+      { field: 'shippingTo', value: formData.shippingTo, name: 'Shipping To' },
+    ];
+    
+    const missingFields = requiredFields.filter(field => !field.value || field.value.trim() === '');
+    
+    if (missingFields.length > 0 || !formData.products || formData.products.length === 0) {
+      const missingFieldNames = missingFields.map(f => f.name).join(', ');
+      const productMessage = (!formData.products || formData.products.length === 0) ? 'Products' : '';
+      const allMissing = [missingFieldNames, productMessage].filter(Boolean).join(', ');
+      
       toast({
-        title: "Form Validation Error",
-        description: "Please fill in all required fields before sending MMS.",
+        title: "Required Fields Missing",
+        description: `Please fill in: ${allMissing}`,
         variant: "destructive",
       });
       return;
     }
 
-    // Generate PDF for MMS
-    const formData = form.getValues();
+    // Check if products have required data
+    const hasValidProducts = formData.products.every(product => 
+      product.productName && product.productName.trim() !== '' &&
+      product.lotNumber && product.lotNumber.trim() !== '' &&
+      product.quantity > 0
+    );
+    
+    if (!hasValidProducts) {
+      toast({
+        title: "Product Information Missing",
+        description: "Please ensure all products have name, lot number, and quantity.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Get form data for PDF generation
     console.log('Form data for MMS PDF generation:', formData);
     
     // Create a mock ticket object with required fields for PDF generation
