@@ -419,86 +419,70 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
     // Get form data for PDF generation
     console.log('Form data for MMS PDF generation:', formData);
     
-    // Create a mock ticket object with required fields for PDF generation
-    const ticketData = { 
+    // Capture phone number before closing dialog
+    const phoneNumber = mmsPhoneNumber.trim();
+    
+    // Close the dialog immediately
+    setShowMMSDialog(false);
+    setMmsPhoneNumber("");
+    
+    // Auto-save ticket first
+    const ticketToSave = { 
       ...formData, 
-      signatureData,
-      // Ensure products are properly formatted for PDF generation
-      products: JSON.stringify(formData.products),
-      id: 0, // temporary ID for PDF generation
-      ticketNumber: formData.customTicketName || `ADD-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      uploadedToDrive: false,
-      driveFileId: null,
+      signatureData, 
       status: "draft" as const,
+      products: JSON.stringify(formData.products),
+      quantity: formData.products[0]?.quantity || 1,
+      productName: formData.products[0]?.productName || "",
+      lotNumber: formData.products[0]?.lotNumber || "",
     };
     
-    console.log('Ticket data for MMS PDF generation:', ticketData);
-    
     try {
-      const pdfBlob = await generateTicketPDF(ticketData);
-      const reader = new FileReader();
+      // Auto-save the ticket without triggering form reset
+      const response = await fetch("/api/tickets", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(ticketToSave),
+      });
       
-      reader.onload = async () => {
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const savedTicket = await response.json();
+      console.log('Ticket auto-saved for MMS, keeping form data intact');
+      
+      // Generate PDF from the saved ticket
+      const pdfBlob = await generateTicketPDF({
+        ...savedTicket,
+        signatureData,
+        products: JSON.stringify(formData.products),
+      });
+      
+      // Convert to base64 and send MMS
+      const reader = new FileReader();
+      reader.onload = () => {
         const pdfData = reader.result as string;
-        
-        // If we don't have a saved ticket, create one first
-        let ticketId = createTicketMutation.data?.id;
-        
-        if (!ticketId) {
-          const ticketToSave = { 
-            ...formData, 
-            signatureData, 
-            status: "draft" as const,
-            // Keep products as JSON string for proper storage
-            products: JSON.stringify(formData.products),
-            // Use first product for backward compatibility fields
-            quantity: formData.products[0]?.quantity || 1,
-            productName: formData.products[0]?.productName || "",
-            lotNumber: formData.products[0]?.lotNumber || "",
-          };
-          
-          try {
-            // Create ticket without triggering form reset by calling API directly
-            const response = await fetch("/api/tickets", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify(ticketToSave),
-            });
-            
-            if (!response.ok) {
-              throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            
-            const ticket = await response.json();
-            ticketId = ticket.id;
-            
-            // Don't reset form after saving for MMS - keep the data intact
-            console.log('Ticket saved for MMS, keeping form data intact');
-          } catch (error) {
-            toast({
-              title: "Error",
-              description: "Failed to save ticket before sending MMS. Please try again.",
-              variant: "destructive",
-            });
-            return;
-          }
-        }
-
         mmsMutation.mutate({ 
-          ticketId, 
-          phoneNumber: mmsPhoneNumber.trim(), 
+          ticketId: savedTicket.id, 
+          phoneNumber: phoneNumber, 
           pdfData 
         });
       };
       
       reader.readAsDataURL(pdfBlob);
+      
+      toast({
+        title: "Auto-Saved & Sending",
+        description: "Ticket auto-saved and sending MMS...",
+      });
+      
     } catch (error) {
       toast({
-        title: "PDF Generation Error",
-        description: "Failed to generate PDF for MMS. Please try again.",
+        title: "Error",
+        description: "Failed to auto-save ticket for MMS. Please try again.",
         variant: "destructive",
       });
     }
@@ -1010,7 +994,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-texas-blue mb-2">
                   Phone Number
                 </label>
                 <Input
@@ -1018,9 +1002,9 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
                   placeholder="(234) 567-8901 or 2345678901"
                   value={mmsPhoneNumber}
                   onChange={(e) => setMmsPhoneNumber(e.target.value)}
-                  className="w-full border-gray-300 focus:border-texas-blue focus:ring-texas-blue"
+                  className="w-full border-texas-blue focus:border-texas-blue focus:ring-texas-blue text-black bg-white"
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-gray-600 mt-1">
                   Enter any US phone number format - country code will be added automatically
                 </p>
               </div>
