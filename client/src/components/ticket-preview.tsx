@@ -15,8 +15,8 @@ export function TicketPreview({ ticket, onClose }: TicketPreviewProps) {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
-      <div className="dragon-card rounded-lg shadow-2xl w-full max-w-md max-h-screen overflow-y-auto">
-        <div className="bg-dragon-green px-4 py-3 flex justify-between items-center">
+      <div className="blackland-card rounded-lg shadow-2xl w-full max-w-md max-h-screen overflow-y-auto">
+        <div className="bg-texas-blue px-4 py-3 flex justify-between items-center">
           <h2 className="text-lg font-bold text-white">Delivery Ticket Preview</h2>
           <Button
             variant="ghost"
@@ -30,7 +30,7 @@ export function TicketPreview({ ticket, onClose }: TicketPreviewProps) {
         
         <CardContent className="p-4 space-y-4">
           <div className="text-center border-b border-gray-600 pb-4">
-            <h3 className="text-lg font-bold text-light-cream">ANGRY DRAGON DELIVERY</h3>
+            <h3 className="text-lg font-bold text-light-cream">BLACKLAND DELIVERY</h3>
             <p className="text-sm text-gray-400">Delivery Confirmation Ticket</p>
             <p className="text-xs text-gray-500 mt-2">
               Ticket #ADD-{new Date().getFullYear()}-{String(Math.floor(Math.random() * 1000)).padStart(3, '0')}

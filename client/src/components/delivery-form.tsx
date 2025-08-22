@@ -607,7 +607,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
             {/* Products Section */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-medium text-gray-700">Products</h3>
+                <h3 className="text-sm font-medium texas-red font-bold">Products</h3>
                 <Button
                   type="button"
                   size="sm"
@@ -622,7 +622,7 @@ export function DeliveryForm({ onPreview }: DeliveryFormProps) {
               {fields.map((field, index) => (
                 <div key={field.id} className="border border-gray-200 rounded-lg p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-medium text-gray-600">Product {index + 1}</span>
+                    <span className="text-sm font-medium texas-red font-bold">Product {index + 1}</span>
                     {fields.length > 1 && (
                       <Button
                         type="button"
