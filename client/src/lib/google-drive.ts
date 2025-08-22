@@ -42,6 +42,33 @@ function clearSavedToken() {
   localStorage.removeItem(TOKEN_EXPIRY_KEY);
 }
 
+// Clear the current token (for sign out or expiration)
+function clearToken() {
+  clearSavedToken();
+  accessToken = '';
+  isSignedIn = false;
+}
+
+// Check and refresh token if needed
+async function checkAndRefreshToken(): Promise<void> {
+  // Check if current token is still valid
+  const savedToken = loadSavedToken();
+  if (savedToken && accessToken === savedToken) {
+    // Token is still valid
+    return;
+  }
+  
+  if (savedToken) {
+    // We have a saved token, use it
+    accessToken = savedToken;
+    isSignedIn = true;
+    return;
+  }
+  
+  // No valid token available, user needs to sign in again
+  throw new Error('Authentication required. Please sign in to Google Drive again.');
+}
+
 // Load Google Identity Services script
 const loadGoogleIdentityServices = (): Promise<void> => {
   return new Promise((resolve, reject) => {
@@ -192,8 +219,6 @@ export async function getDriveFolders(parentId?: string): Promise<Array<{id: str
       if (response.status === 401) {
         console.log('Token expired, clearing authentication state');
         clearToken();
-        isSignedIn = false;
-        accessToken = null;
         throw new Error('Authentication expired. Please sign in again to Google Drive.');
       }
       
