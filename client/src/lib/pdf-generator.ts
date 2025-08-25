@@ -8,7 +8,9 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   
   const pdf = new jsPDF({
     compress: true,
-    precision: 2
+    precision: 1,  // Lower precision for smaller files
+    format: 'a4',
+    unit: 'mm'
   });
   
   // Set up the document
@@ -67,7 +69,7 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     yPosition += 15;
   };
   
-  // Add Blackland logo
+  // Add Blackland logo (compressed for MMS)
   try {
     const logoImg = new Image();
     logoImg.src = logoPath;
@@ -77,9 +79,13 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
       logoImg.onerror = reject;
     });
     
-    // Calculate logo dimensions to fit nicely
-    const maxLogoWidth = 60;
-    const maxLogoHeight = 30;
+    // Create a canvas to compress the logo
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Much smaller dimensions for MMS
+    const maxLogoWidth = 40;
+    const maxLogoHeight = 20;
     const logoAspectRatio = logoImg.width / logoImg.height;
     
     let logoWidth = maxLogoWidth;
@@ -90,20 +96,28 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
       logoWidth = maxLogoHeight * logoAspectRatio;
     }
     
+    // Set canvas size and draw compressed image
+    canvas.width = logoWidth * 2; // Scale for quality
+    canvas.height = logoHeight * 2;
+    ctx?.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
+    
+    // Convert to compressed JPEG
+    const compressedLogoData = canvas.toDataURL('image/jpeg', 0.3); // Very low quality for size
+    
     // Center the logo
     const logoX = (pageWidth - logoWidth) / 2;
-    pdf.addImage(logoImg, 'PNG', logoX, yPosition, logoWidth, logoHeight);
-    yPosition += logoHeight + 10;
+    pdf.addImage(compressedLogoData, 'JPEG', logoX, yPosition, logoWidth, logoHeight);
+    yPosition += logoHeight + 8;
   } catch (error) {
     console.log('Logo failed to load, using text header');
     // Fallback to text header
-    pdf.setFontSize(18);
+    pdf.setFontSize(16);
     pdf.setFont('helvetica', 'bold');
     pdf.setTextColor('#1e40af'); // Texas blue
     const headerText = 'BLACKLAND DELIVERY';
     const headerWidth = pdf.getTextWidth(headerText);
     pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
-    yPosition += 20;
+    yPosition += 15;
   }
   
   pdf.setFontSize(16);
@@ -207,15 +221,40 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   pdf.setDrawColor('#CCCCCC');
   pdf.rect(margin, yPosition, 100, signatureBoxHeight);
   
-  // Add signature image if available (simplified for size)
+  // Add signature image if available (heavily compressed for MMS)
   if (ticket.signatureData && ticket.signatureData.trim() !== '') {
     try {
-      // Add signature with minimal size
-      const signatureWidth = 80; // Much smaller
-      const signatureHeight = 30; // Much smaller
+      // Create a canvas to heavily compress the signature
+      const img = new Image();
+      img.src = ticket.signatureData;
+      
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+      });
+      
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      
+      // Very small signature for MMS
+      const signatureWidth = 60;
+      const signatureHeight = 20;
+      
+      canvas.width = signatureWidth * 2;
+      canvas.height = signatureHeight * 2;
+      
+      // White background to reduce file size
+      ctx!.fillStyle = 'white';
+      ctx!.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Draw signature scaled down
+      ctx!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      
+      // Convert to very compressed JPEG
+      const compressedSignature = canvas.toDataURL('image/jpeg', 0.1); // Extremely low quality
       
       pdf.addImage(
-        ticket.signatureData,
+        compressedSignature,
         'JPEG',
         margin + 5,
         yPosition + 10,
@@ -225,7 +264,7 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
         'FAST'
       );
       
-      console.log('Signature added successfully to PDF');
+      console.log('Compressed signature added successfully to PDF');
       
     } catch (error) {
       console.error('Signature error details:', error);
