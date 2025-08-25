@@ -69,56 +69,14 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
     yPosition += 15;
   };
   
-  // Add Blackland logo (compressed for MMS)
-  try {
-    const logoImg = new Image();
-    logoImg.src = logoPath;
-    
-    await new Promise((resolve, reject) => {
-      logoImg.onload = resolve;
-      logoImg.onerror = reject;
-    });
-    
-    // Create a canvas to compress the logo
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    
-    // Much smaller dimensions for MMS
-    const maxLogoWidth = 40;
-    const maxLogoHeight = 20;
-    const logoAspectRatio = logoImg.width / logoImg.height;
-    
-    let logoWidth = maxLogoWidth;
-    let logoHeight = maxLogoWidth / logoAspectRatio;
-    
-    if (logoHeight > maxLogoHeight) {
-      logoHeight = maxLogoHeight;
-      logoWidth = maxLogoHeight * logoAspectRatio;
-    }
-    
-    // Set canvas size and draw compressed image
-    canvas.width = logoWidth * 2; // Scale for quality
-    canvas.height = logoHeight * 2;
-    ctx?.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
-    
-    // Convert to compressed JPEG
-    const compressedLogoData = canvas.toDataURL('image/jpeg', 0.3); // Very low quality for size
-    
-    // Center the logo
-    const logoX = (pageWidth - logoWidth) / 2;
-    pdf.addImage(compressedLogoData, 'JPEG', logoX, yPosition, logoWidth, logoHeight);
-    yPosition += logoHeight + 8;
-  } catch (error) {
-    console.log('Logo failed to load, using text header');
-    // Fallback to text header
-    pdf.setFontSize(16);
-    pdf.setFont('helvetica', 'bold');
-    pdf.setTextColor('#1e40af'); // Texas blue
-    const headerText = 'BLACKLAND DELIVERY';
-    const headerWidth = pdf.getTextWidth(headerText);
-    pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
-    yPosition += 15;
-  }
+  // Add Blackland Delivery text header
+  pdf.setFontSize(18);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor('#1e40af'); // Texas blue
+  const headerText = 'BLACKLAND DELIVERY';
+  const headerWidth = pdf.getTextWidth(headerText);
+  pdf.text(headerText, (pageWidth - headerWidth) / 2, yPosition);
+  yPosition += 20;
   
   pdf.setFontSize(16);
   pdf.setTextColor('#dc2626'); // Texas red
@@ -250,8 +208,8 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
       // Draw signature scaled down
       ctx!.drawImage(img, 0, 0, canvas.width, canvas.height);
       
-      // Convert to very compressed JPEG
-      const compressedSignature = canvas.toDataURL('image/jpeg', 0.1); // Extremely low quality
+      // Convert to moderately compressed JPEG for better readability
+      const compressedSignature = canvas.toDataURL('image/jpeg', 0.7); // Good quality balance
       
       pdf.addImage(
         compressedSignature,
