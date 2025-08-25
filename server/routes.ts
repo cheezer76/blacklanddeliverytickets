@@ -332,15 +332,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const publicUrl = `${req.protocol}://${req.get('host')}/api/temp-pdf/${pdfId}`;
       
       const mmsMessage = formatMMSMessage(ticket);
-      const success = await sendMMS({
+      const result = await sendMMS({
         to: cleanedPhone,
         message: mmsMessage,
         mediaUrl: publicUrl
       });
 
-      if (!success) {
+      if (!result.success) {
         tempPDFs.delete(pdfId); // Clean up on failure
-        return res.status(500).json({ message: "Failed to send MMS" });
+        return res.status(500).json({ message: result.error || "Failed to send MMS" });
       }
 
       res.json({ message: "MMS sent successfully with PDF attachment" });

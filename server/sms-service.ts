@@ -33,7 +33,7 @@ interface MMSParams {
   mediaUrl: string;
 }
 
-export async function sendMMS(params: MMSParams): Promise<boolean> {
+export async function sendMMS(params: MMSParams): Promise<{ success: boolean; error?: string }> {
   try {
     const message = await client.messages.create({
       body: params.message,
@@ -43,10 +43,24 @@ export async function sendMMS(params: MMSParams): Promise<boolean> {
     });
     
     console.log('MMS sent successfully:', message.sid);
-    return true;
-  } catch (error) {
+    return { success: true };
+  } catch (error: any) {
     console.error('Twilio MMS error:', error);
-    return false;
+    
+    // Extract meaningful error message
+    let errorMessage = 'Failed to send MMS';
+    
+    if (error.code === 21211) {
+      errorMessage = 'Invalid phone number format or not a mobile number';
+    } else if (error.code === 21608) {
+      errorMessage = 'Phone number is not SMS/MMS capable';
+    } else if (error.code === 21614) {
+      errorMessage = 'Phone number cannot receive MMS messages';
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
+    return { success: false, error: errorMessage };
   }
 }
 
