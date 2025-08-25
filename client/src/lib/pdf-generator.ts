@@ -240,7 +240,7 @@ export async function generateTicketPDF(ticket: DeliveryTicket): Promise<Blob> {
   // Footer
   pdf.setFontSize(10);
   pdf.setTextColor('#666666');
-  const footerText = `Generated on ${new Date().toLocaleString()} | Status: ${ticket.status.toUpperCase()}`;
+  const footerText = `Generated on ${new Date().toLocaleString()}`;
   pdf.text(footerText, pageWidth / 2, yPosition, { align: 'center' });
   
   // Convert to blob
